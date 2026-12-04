@@ -5,7 +5,7 @@ The source of the Diadem widgets, one folder per widget under `widgets/<id>/`. B
 | Widget | What it shows |
 |---|---|
 | [`calendar`](widgets/calendar) | Sonarr episodes, Radarr and Lidarr releases, calendar feeds (ICS) and Home Assistant calendars. |
-| [`now-playing`](widgets/now-playing) | What's playing on Jellyfin and Plex, with progress and (optionally) who is watching. For Jellyfin, save the secret as `MediaBrowser Token="<API key>"`. |
+| [`now-playing`](widgets/now-playing) | What's playing on Jellyfin and Plex, with progress and (optionally) who is watching. |
 
 ## Working on a widget
 
@@ -20,7 +20,7 @@ How a widget is made (the manifest, the SDK, the sandbox and its limits) is cove
 
 ## Adding a widget
 
-1. Create `widgets/<id>/` with `manifest.json` (its `id` must match the folder name) and `ui/index.html` plus its scripts and styles.
+1. Create `widgets/<id>/` with `manifest.json` (its `id` must match the folder name) and `ui/index.html` plus its scripts and styles. Set `requires` to the oldest Calomir the widget works with, e.g. `{ "calomir": "1.1.0-alpha.4" }`: Calomir checks it on install, and publishing copies it into Rawn's index.
 2. Run `npm run check`.
 3. Add it to the table above.
 

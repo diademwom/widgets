@@ -2,10 +2,12 @@
 // Purpose: Copies each built widget whose version is newer than Rawn's into a Rawn checkout
 //          (dist/<id>/ → packages/widgets/<id>/). Nothing else in Rawn is touched.
 // Usage: npm run build && node scripts/publish-to-rawn.mjs ../Rawn
-// Notes: Only a raised manifest version is published, so ordinary commits never change what admins install.
+// Notes: A manifest's `requires` (the oldest Calomir it works with) is also written to gemstone.json beside it,
+//        where Rawn's build reads it for the index, so older Calomirs see the widget as needing an update.
+//        Only a raised manifest version is published, so ordinary commits never change what admins install.
 //        A widget whose version is lower than Rawn's fails the run (someone went backwards). With GITHUB_OUTPUT set
 //        (in CI), writes `published=<ids>` for the commit message.
-import { appendFileSync, cpSync, existsSync, readFileSync, rmSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { compareVersions, listWidgets } from "./widgets.mjs";
 
@@ -40,6 +42,9 @@ for (const { id, manifest } of listWidgets(root)) {
   }
   rmSync(target, { recursive: true, force: true });
   cpSync(built, target, { recursive: true });
+  if (manifest.requires !== undefined) {
+    writeFileSync(join(target, "gemstone.json"), `${JSON.stringify({ requires: manifest.requires }, null, 2)}\n`);
+  }
   published.push(`${id} ${manifest.version}`);
   console.log(`${id}: ${current ?? "(new)"} → ${manifest.version}`);
 }

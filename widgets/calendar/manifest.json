@@ -1,33 +1,60 @@
 {
   "sdk": 1,
   "id": "calendar",
-  "version": "1.4.0",
+  "version": "1.5.0",
+  "requires": {
+    "calomir": "1.1.0-alpha.4"
+  },
   "title": "Calendar",
   "description": "Upcoming episodes from Sonarr, movie releases from Radarr, album releases from Lidarr, and events from calendar feeds (ICS) and Home Assistant calendars. Each group sees only the releases its tag rules allow.",
   "services": {
     "sonarr": {
       "label": "Sonarr",
-      "secretHeader": "X-Api-Key",
+      "secret": {
+        "type": "key",
+        "label": "API key",
+        "help": "In Sonarr: Settings → General → API Key",
+        "header": "X-Api-Key"
+      },
       "testPath": "/api/v3/system/status"
     },
     "radarr": {
       "label": "Radarr",
-      "secretHeader": "X-Api-Key",
+      "secret": {
+        "type": "key",
+        "label": "API key",
+        "help": "In Radarr: Settings → General → API Key",
+        "header": "X-Api-Key"
+      },
       "testPath": "/api/v3/system/status"
     },
     "lidarr": {
       "label": "Lidarr",
-      "secretHeader": "X-Api-Key",
+      "secret": {
+        "type": "key",
+        "label": "API key",
+        "help": "In Lidarr: Settings → General → API Key",
+        "header": "X-Api-Key"
+      },
       "testPath": "/api/v1/system/status"
     },
     "ics": {
       "label": "Calendar feed (ICS)",
-      "secretPlacement": "url"
+      "secret": {
+        "type": "address",
+        "label": "Feed address",
+        "help": "The calendar's private subscription link (ICS), such as a Nextcloud or Google Calendar secret address."
+      }
     },
     "homeassistant": {
       "label": "Home Assistant calendar",
-      "secretHeader": "Authorization",
-      "secretScheme": "Bearer"
+      "secret": {
+        "type": "key",
+        "label": "Long-lived access token",
+        "help": "In Home Assistant: your profile → Security → Long-lived access tokens.",
+        "header": "Authorization",
+        "format": "Bearer {secret}"
+      }
     }
   },
   "settings": [

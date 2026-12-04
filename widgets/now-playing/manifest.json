@@ -1,18 +1,32 @@
 {
   "sdk": 1,
   "id": "now-playing",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "requires": {
+    "calomir": "1.1.0-alpha.4"
+  },
   "title": "Now playing",
-  "description": "What's playing right now on Jellyfin and Plex: the title, progress, and whether it's paused, optionally with who is watching and on which device. For Jellyfin, save the secret as MediaBrowser Token=\"<API key>\"; for Plex, as the X-Plex-Token.",
+  "description": "What's playing right now on Jellyfin and Plex: the title, progress, and whether it's paused, optionally with who is watching and on which device.",
   "services": {
     "jellyfin": {
-      "label": "Jellyfin (secret: MediaBrowser Token=\"<API key>\")",
-      "secretHeader": "Authorization",
+      "label": "Jellyfin",
+      "secret": {
+        "type": "key",
+        "label": "API key",
+        "help": "In Jellyfin: Dashboard → API Keys.",
+        "header": "Authorization",
+        "format": "MediaBrowser Token=\"{secret}\""
+      },
       "testPath": "/System/Info"
     },
     "plex": {
       "label": "Plex",
-      "secretHeader": "X-Plex-Token",
+      "secret": {
+        "type": "key",
+        "label": "Plex token",
+        "help": "Your X-Plex-Token: see Plex's support article \"Finding an authentication token\".",
+        "header": "X-Plex-Token"
+      },
       "testPath": "/status/sessions"
     }
   },
