@@ -1,0 +1,111 @@
+{
+  "sdk": 1,
+  "id": "now-playing",
+  "version": "1.0.0",
+  "title": "Now playing",
+  "description": "What's playing right now on Jellyfin and Plex: the title, progress, and whether it's paused, optionally with who is watching and on which device. For Jellyfin, save the secret as MediaBrowser Token=\"<API key>\"; for Plex, as the X-Plex-Token.",
+  "services": {
+    "jellyfin": {
+      "label": "Jellyfin (secret: MediaBrowser Token=\"<API key>\")",
+      "secretHeader": "Authorization",
+      "testPath": "/System/Info"
+    },
+    "plex": {
+      "label": "Plex",
+      "secretHeader": "X-Plex-Token",
+      "testPath": "/status/sessions"
+    }
+  },
+  "settings": [
+    {
+      "type": "services",
+      "key": "services",
+      "label": "Jellyfin and Plex servers",
+      "kinds": [
+        "jellyfin",
+        "plex"
+      ],
+      "min": 1,
+      "max": 10
+    },
+    {
+      "type": "boolean",
+      "key": "showUsers",
+      "label": "Show who is watching and on which device",
+      "default": false
+    },
+    {
+      "type": "number",
+      "key": "refreshSeconds",
+      "label": "Refresh every (seconds)",
+      "min": 5,
+      "max": 300,
+      "default": 15
+    }
+  ],
+  "actions": [
+    {
+      "name": "jellyfinSessions",
+      "service": "jellyfin",
+      "access": "read",
+      "method": "GET",
+      "path": "/Sessions",
+      "query": {
+        "activeWithinSeconds": {
+          "type": "fixed",
+          "value": "960"
+        }
+      },
+      "fields": [
+        "Id",
+        "UserName",
+        "Client",
+        "DeviceName",
+        "NowPlayingItem.Name",
+        "NowPlayingItem.Type",
+        "NowPlayingItem.SeriesName",
+        "NowPlayingItem.ParentIndexNumber",
+        "NowPlayingItem.IndexNumber",
+        "NowPlayingItem.ProductionYear",
+        "NowPlayingItem.Album",
+        "NowPlayingItem.AlbumArtist",
+        "NowPlayingItem.Artists",
+        "NowPlayingItem.RunTimeTicks",
+        "PlayState.PositionTicks",
+        "PlayState.IsPaused",
+        "PlayState.PlayMethod"
+      ],
+      "cacheSeconds": 5
+    },
+    {
+      "name": "plexSessions",
+      "service": "plex",
+      "access": "read",
+      "method": "GET",
+      "path": "/status/sessions",
+      "fields": [
+        "MediaContainer.Metadata.sessionKey",
+        "MediaContainer.Metadata.type",
+        "MediaContainer.Metadata.title",
+        "MediaContainer.Metadata.grandparentTitle",
+        "MediaContainer.Metadata.parentTitle",
+        "MediaContainer.Metadata.parentIndex",
+        "MediaContainer.Metadata.index",
+        "MediaContainer.Metadata.year",
+        "MediaContainer.Metadata.duration",
+        "MediaContainer.Metadata.viewOffset",
+        "MediaContainer.Metadata.User.title",
+        "MediaContainer.Metadata.Player.title",
+        "MediaContainer.Metadata.Player.product",
+        "MediaContainer.Metadata.Player.state",
+        "MediaContainer.Metadata.TranscodeSession.videoDecision"
+      ],
+      "cacheSeconds": 5
+    }
+  ],
+  "ui": {
+    "entry": "index.html",
+    "minHeight": 80,
+    "wide": false
+  }
+}

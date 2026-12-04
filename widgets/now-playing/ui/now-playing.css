@@ -1,0 +1,24 @@
+/* Purpose: The now-playing widget's look. Colours come from the viewer's theme, sent by Calomir as CSS custom
+   properties; the fallbacks match Calomir's dark mode. */
+:root { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 14px; color: var(--color-text-primary, #e5e5e5); background: transparent; }
+body { margin: 0; }
+main { display: grid; gap: 8px; padding: 4px 2px 8px; }
+
+.item { display: grid; gap: 4px; padding: 8px 10px; border-left: 3px solid var(--color-accent, #f35); border-radius: 4px; background: var(--color-surface-strong, #2a2550); min-width: 0; }
+.item.paused { border-left-color: var(--color-text-muted, #999); }
+.head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.state { flex: none; width: 1.2em; font-size: 0.8em; color: var(--color-accent, #f35); }
+.paused .state { color: var(--color-text-muted, #999); }
+.title { font-weight: 600; overflow-wrap: anywhere; }
+.subtitle { color: var(--color-text-secondary, #bbb); overflow-wrap: anywhere; }
+
+.bar { height: 4px; border-radius: 2px; background: var(--color-border, rgba(255, 255, 255, 0.15)); overflow: hidden; }
+.fill { height: 100%; background: var(--color-accent, #f35); }
+.paused .fill { background: var(--color-text-muted, #999); }
+
+.meta { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--color-text-secondary, #bbb); font-size: 0.85em; }
+.tag { color: var(--color-warning, #db4); }
+.server { margin-left: auto; color: var(--color-text-muted, #999); }
+
+.empty { margin: 4px 2px; color: var(--color-text-secondary, #bbb); }
+.problem { margin: 0 2px; color: var(--color-danger, #e55); font-size: 0.85em; overflow-wrap: anywhere; }
