@@ -4,8 +4,8 @@ The source of the Diadem widgets, one folder per widget under `widgets/<id>/`. B
 
 | Widget | What it shows |
 |---|---|
-| [`calendar`](widgets/calendar) | Sonarr episodes, Radarr and Lidarr releases, calendar feeds (ICS) and Home Assistant calendars. |
-| [`now-playing`](widgets/now-playing) | What's playing on Jellyfin and Plex, with progress and (optionally) who is watching. |
+| [`calendar`](widgets/calendar) | Sonarr episodes, Radarr and Lidarr releases, calendar feeds (ICS) and Home Assistant calendars. People can add their own feeds where allowed, and choose which sources to show. |
+| [`now-playing`](widgets/now-playing) | What's playing on Jellyfin and Plex, with progress and (optionally) who is watching. Plex sessions can be filtered per group by library. |
 
 ## Working on a widget
 

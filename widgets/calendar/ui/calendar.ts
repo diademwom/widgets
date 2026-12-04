@@ -1,13 +1,15 @@
 /**
  * Purpose: The calendar widget's entry point: upcoming episodes and movie releases by month, week, day or as a list.
  * Responsibilities: Keep the chosen view and date, work out each view's date range (a month grid starts on the
- *                   locale's first day of the week), draw the toolbar (previous/next, today, title, view switch),
- *                   load that range's entries and draw the view with its colour legend.
+ *                   locale's first day of the week), draw the toolbar (previous/next, today, title, view switch) and,
+ *                   with several sources, which to show (the viewer's own marked); remember the last view and the
+ *                   hidden sources in the viewer's storage; load that range's entries and draw the view with its legend.
  * Public APIs: none (entry point)
  * Dependencies: @diademwom/calomir-widget-sdk, ./calendar-data, ./calendar-views, ./strings
  * Notes: Runs sandboxed with no network: data comes only through host.call(), already filtered by Calomir for the
  *        viewer's groups. Reading only, so it works the same for guests. The admin picks the view it opens on; a
- *        viewer's switch lasts until the page reloads (a sandboxed widget has no storage).
+ *        viewer's switch and hidden sources are kept in their per-person storage (Calomir 1.1.0-alpha.5), or last
+ *        until the page reloads for guests and without storage.
  */
 import { connect, type WidgetHost } from "@diademwom/calomir-widget-sdk";
 import { addDays, loadEntries, startOfLocalDay } from "./calendar-data.js";
@@ -104,16 +106,27 @@ async function main(): Promise<void> {
   const locale = host.init.locale;
   const firstDay = firstDayOfWeek(locale);
   const listDays = Math.max(1, Math.min(31, Number(host.init.settings["days"] ?? 7)));
-  const chosen = host.init.settings["view"];
+  // The viewer's own choices, kept in their storage where the admin gave the calendar some: the view they last
+  // used and the sources they hide. Without storage they last until the page reloads.
+  const storage = host.storage;
+  const read = async <T>(key: string): Promise<T | undefined> => (storage.available ? storage.get<T>(key).catch(() => undefined) : undefined);
+  const save = (key: string, value: unknown): void => {
+    if (storage.available) {
+      storage.set(key, value).catch(() => { /* Full or unavailable: the choice lasts for this visit. */ });
+    }
+  };
+  const chosen = (await read<string>("view")) ?? host.init.settings["view"];
   let view: View = VIEWS.find((candidate) => candidate === chosen) ?? "month";
+  const hidden = new Set((await read<string[]>("hidden")) ?? []);
   let anchor = startOfLocalDay(new Date());
   let shown = 0;
+  const showing = (): typeof host.init.services => host.init.services.filter((service) => !hidden.has(service.id));
 
   const show = async (): Promise<void> => {
     const ticket = (shown += 1);
     const range = rangeOf(view, anchor, firstDay, listDays);
     root.setAttribute("aria-busy", "true");
-    const data = await loadEntries(host, text, range.from, addDays(range.from, range.days));
+    const data = await loadEntries(host, showing(), text, range.from, addDays(range.from, range.days));
     if (ticket !== shown) {
       return; // A newer view or date was chosen while this one loaded.
     }
@@ -131,12 +144,32 @@ async function main(): Promise<void> {
     views.setAttribute("role", "group");
     views.setAttribute("aria-label", text.view);
     for (const candidate of VIEWS) {
-      const choice = button(viewLabel(text, candidate), () => { view = candidate; void show(); }, candidate === view ? "active" : undefined);
+      const choice = button(viewLabel(text, candidate), () => { view = candidate; save("view", candidate); void show(); }, candidate === view ? "active" : undefined);
       choice.setAttribute("aria-pressed", String(candidate === view));
       views.append(choice);
     }
     toolbar.append(nav, title, views);
     root.append(toolbar);
+    if (host.init.services.length > 1) {
+      const sources = element("div", "sources");
+      sources.setAttribute("role", "group");
+      sources.setAttribute("aria-label", text.sources);
+      for (const service of host.init.services) {
+        const on = !hidden.has(service.id);
+        const toggle = button(service.personal === true ? text.yours(service.name) : service.name, () => {
+          if (hidden.has(service.id)) {
+            hidden.delete(service.id);
+          } else {
+            hidden.add(service.id);
+          }
+          save("hidden", [...hidden]);
+          void show();
+        }, on ? "active" : undefined);
+        toggle.setAttribute("aria-pressed", String(on));
+        sources.append(toggle);
+      }
+      root.append(sources);
+    }
     for (const problem of data.problems) {
       root.append(element("p", "problem", problem));
     }
@@ -144,7 +177,7 @@ async function main(): Promise<void> {
       root.append(element("p", "empty", text.noServices));
     }
     renderView(root, view, {
-      locale, text, showSource: host.init.services.length > 1,
+      locale, text, showSource: showing().length > 1,
       openDay: (day) => { view = "day"; anchor = day; void show(); },
     }, data.entries, range);
     renderLegend(root, text);

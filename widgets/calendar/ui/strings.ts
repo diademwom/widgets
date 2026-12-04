@@ -29,6 +29,10 @@ export interface CalendarStrings {
   readonly day: string;
   readonly list: string;
   readonly count: (entries: number) => string;
+  /** The row of sources the viewer can show or hide. */
+  readonly sources: string;
+  /** Marks a source the viewer added themselves. */
+  readonly yours: (name: string) => string;
 }
 
 const EN: CalendarStrings = {
@@ -55,6 +59,8 @@ const EN: CalendarStrings = {
   day: "Day",
   list: "List",
   count: (entries) => (entries === 0 ? "nothing" : entries === 1 ? "1 release" : `${String(entries)} releases`),
+  sources: "Show sources",
+  yours: (name) => `${name} (yours)`,
 };
 
 const DE: CalendarStrings = {
@@ -81,6 +87,8 @@ const DE: CalendarStrings = {
   day: "Tag",
   list: "Liste",
   count: (entries) => (entries === 0 ? "nichts" : entries === 1 ? "1 Veröffentlichung" : `${String(entries)} Veröffentlichungen`),
+  sources: "Quellen zeigen",
+  yours: (name) => `${name} (deine)`,
 };
 
 export function strings(locale: string): CalendarStrings {

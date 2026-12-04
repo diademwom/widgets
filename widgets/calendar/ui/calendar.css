@@ -86,3 +86,8 @@ button:focus-visible { outline: 2px solid var(--color-focus, #66b3ff); outline-o
   .agenda-row { grid-template-columns: 5em minmax(0, 1fr); }
   .agenda-row .status { grid-column: 2; justify-self: start; }
 }
+
+/* Which sources to show: on (accent) or off (muted), like the view switch. */
+.sources { display: flex; flex-wrap: wrap; gap: 4px; margin: -4px 0 10px; }
+.sources button { font-size: 0.85em; padding: 2px 8px; border-color: var(--color-border, #444); color: var(--color-text-muted, #999); text-decoration: line-through; }
+.sources button.active { border-color: var(--color-accent, #f35); color: var(--color-text-primary, #e5e5e5); text-decoration: none; }

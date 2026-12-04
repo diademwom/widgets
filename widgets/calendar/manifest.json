@@ -1,12 +1,12 @@
 {
   "sdk": 1,
   "id": "calendar",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "requires": {
-    "calomir": "1.1.0-alpha.4"
+    "calomir": "1.1.0-alpha.5"
   },
   "title": "Calendar",
-  "description": "Upcoming episodes from Sonarr, movie releases from Radarr, album releases from Lidarr, and events from calendar feeds (ICS) and Home Assistant calendars. Each group sees only the releases its tag rules allow.",
+  "description": "Upcoming episodes from Sonarr, movie releases from Radarr, album releases from Lidarr, and events from calendar feeds (ICS) and Home Assistant calendars. Each group sees only the releases its tag rules allow. People can add their own calendar feeds where an admin allows it, and each person chooses which sources to show.",
   "services": {
     "sonarr": {
       "label": "Sonarr",
@@ -70,7 +70,13 @@
         "homeassistant"
       ],
       "min": 1,
-      "max": 10
+      "max": 10,
+      "perUser": {
+        "kinds": [
+          "ics"
+        ],
+        "max": 5
+      }
     },
     {
       "type": "enum",
@@ -313,6 +319,10 @@
       "cacheSeconds": 60
     }
   ],
+  "storage": {
+    "perUser": 4096,
+    "purpose": "Which sources you show, and the view you last used."
+  },
   "ui": {
     "entry": "index.html",
     "minHeight": 220,

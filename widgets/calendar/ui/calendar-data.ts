@@ -9,7 +9,7 @@
  * Notes: Data arrives already filtered by Calomir for the viewer's groups. A failing service only adds a problem line;
  *        the others still show.
  */
-import type { WidgetHost } from "@diademwom/calomir-widget-sdk";
+import type { WidgetHost, WidgetServiceInfo } from "@diademwom/calomir-widget-sdk";
 import type { CalendarStrings } from "./strings.js";
 
 /** "event": an entry from a calendar feed, which has no download status. */
@@ -109,12 +109,13 @@ function statusOf(hasFile: boolean | undefined, monitored: boolean | undefined, 
 }
 
 /** Entries from `from` (inclusive) to `to` (exclusive), sorted by time, plus a line for each service that failed. */
-export async function loadEntries(host: WidgetHost, text: CalendarStrings, from: Date, to: Date): Promise<{ entries: Entry[]; problems: string[] }> {
+/** Entries from `services` (the ones the viewer shows) between `from` and `to`; a failing service adds a problem line. */
+export async function loadEntries(host: WidgetHost, services: readonly WidgetServiceInfo[], text: CalendarStrings, from: Date, to: Date): Promise<{ entries: Entry[]; problems: string[] }> {
   const query = { start: from.toISOString(), end: to.toISOString(), unmonitored: host.init.settings["includeUnmonitored"] === true };
   const now = Date.now();
   const entries: Entry[] = [];
   const problems: string[] = [];
-  await Promise.all(host.init.services.map(async (service) => {
+  await Promise.all(services.map(async (service) => {
     try {
       if (service.kind === "sonarr") {
         for (const episode of await host.call<Episode[]>("episodes", service.id, { query })) {

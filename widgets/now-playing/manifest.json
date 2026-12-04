@@ -1,12 +1,12 @@
 {
   "sdk": 1,
   "id": "now-playing",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "requires": {
-    "calomir": "1.1.0-alpha.4"
+    "calomir": "1.1.0-alpha.5"
   },
   "title": "Now playing",
-  "description": "What's playing right now on Jellyfin and Plex: the title, progress, and whether it's paused, optionally with who is watching and on which device.",
+  "description": "What's playing right now on Jellyfin and Plex: the title, progress, and whether it's paused, optionally with who is watching and on which device. Plex sessions can be filtered per group by library under Data filters: a group sees Plex sessions only from the libraries ticked for it there.",
   "services": {
     "jellyfin": {
       "label": "Jellyfin",
@@ -112,9 +112,34 @@
         "MediaContainer.Metadata.Player.title",
         "MediaContainer.Metadata.Player.product",
         "MediaContainer.Metadata.Player.state",
-        "MediaContainer.Metadata.TranscodeSession.videoDecision"
+        "MediaContainer.Metadata.TranscodeSession.videoDecision",
+        "MediaContainer.Metadata.librarySectionID"
       ],
-      "cacheSeconds": 5
+      "cacheSeconds": 5,
+      "scope": {
+        "kind": "tags",
+        "listPath": "MediaContainer.Metadata",
+        "itemTagsPath": "librarySectionID",
+        "tagSource": {
+          "action": "plexLibraries",
+          "listPath": "MediaContainer.Directory",
+          "idField": "key",
+          "labelField": "title"
+        },
+        "untagged": false
+      }
+    },
+    {
+      "name": "plexLibraries",
+      "service": "plex",
+      "access": "read",
+      "method": "GET",
+      "path": "/library/sections",
+      "fields": [
+        "MediaContainer.Directory.key",
+        "MediaContainer.Directory.title"
+      ],
+      "cacheSeconds": 300
     }
   ],
   "ui": {
