@@ -1,0 +1,88 @@
+/* Purpose: The calendar widget's look. Colours come from the viewer's theme, sent by Calomir as CSS custom properties.
+   Status colours: downloaded = success, missing = danger, not out yet = info, unmonitored = muted text, feed events = accent.
+   Narrow widgets (container query): the month grid shows coloured dots and the week stacks its days. */
+:root { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 14px; color: var(--color-text-primary, #e5e5e5); background: transparent;
+  --status-downloaded: var(--color-success, #4c8); --status-missing: var(--color-danger, #e55); --status-upcoming: var(--color-info, #5ad); --status-unmonitored: var(--color-text-muted, #999); --status-event: var(--color-accent, #a6f); }
+body { margin: 0; }
+main { padding: 4px 2px 8px; container-type: inline-size; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+button { font: inherit; padding: 4px 10px; border-radius: var(--radius-control, 6px); border: 1px solid var(--color-border-strong, #555); background: transparent; color: var(--color-text-primary, #e5e5e5); cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--color-focus, #66b3ff); outline-offset: 2px; }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 10px; }
+.nav, .views { display: flex; gap: 4px; }
+.nav button:not(:last-child) { font-size: 1.1em; padding: 2px 10px; }
+.heading { flex: 1; margin: 0; text-align: center; font-size: 1.05rem; font-weight: 650; white-space: nowrap; }
+.views button { border-color: transparent; color: var(--color-text-secondary, #bbb); }
+.views button.active { border-color: var(--color-accent, #f35); color: var(--color-text-primary, #e5e5e5); background: var(--color-accent-soft, rgba(255, 51, 85, 0.2)); }
+
+/* An entry: coloured edge and time by status. */
+.entry { display: grid; gap: 1px; padding: 4px 6px; border-left: 3px solid var(--status); border-radius: 4px; background: var(--color-surface-strong, #2a2550); min-width: 0; }
+.entry.downloaded { --status: var(--status-downloaded); }
+.entry.missing { --status: var(--status-missing); }
+.entry.upcoming { --status: var(--status-upcoming); }
+.entry.unmonitored { --status: var(--status-unmonitored); opacity: 0.8; }
+.entry.event { --status: var(--status-event); }
+.when { display: flex; align-items: center; gap: 4px; color: var(--status); font-weight: 600; font-size: 0.9em; }
+.icon { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; }
+.entry .title { overflow-wrap: anywhere; }
+.entry .title { font-weight: 500; }
+.detail { color: var(--color-text-secondary, #bbb); font-size: 0.85em; overflow-wrap: anywhere; }
+
+/* Month */
+.month { display: grid; border: 1px solid var(--color-border-subtle, #333); border-radius: var(--radius-control, 6px); overflow: hidden; }
+.weekdays, .week-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.weekday { padding: 6px 4px; text-align: center; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-muted, #999); border-bottom: 1px solid var(--color-border-subtle, #333); }
+.cell { min-height: 5.5em; padding: 2px 4px 6px; border-right: 1px solid var(--color-border-subtle, #333); border-bottom: 1px solid var(--color-border-subtle, #333); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.week-row .cell:last-child { border-right: none; }
+.week-row:last-child .cell { border-bottom: none; }
+.cell.outside { background: rgba(127, 127, 127, 0.06); }
+.cell.outside .date { opacity: 0.5; }
+.cell .date { align-self: flex-start; border: none; padding: 2px 6px; border-radius: 999px; color: var(--color-text-secondary, #bbb); font-variant-numeric: tabular-nums; }
+.cell.today .date { background: var(--color-accent, #f35); color: var(--color-on-accent, #fff); font-weight: 700; }
+.entries { display: grid; gap: 4px; }
+.dots { display: none; flex-wrap: wrap; gap: 3px; padding: 0 4px; }
+
+/* Week and day: a column per day */
+.week, .single-day { display: grid; gap: 8px; }
+.week { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.day-column { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.day-column h3 { margin: 0 0 2px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-muted, #999); }
+.day-column.today h3 { color: var(--color-accent, #f35); }
+.none { margin: 0; color: var(--color-text-muted, #999); }
+
+/* List: an agenda, one compact row per release */
+.agenda { display: grid; gap: 12px; }
+.agenda-day h3 { margin: 0 0 4px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-muted, #999); }
+.agenda-day.today h3 { color: var(--color-accent, #f35); }
+.agenda ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-border-subtle, #333); }
+.agenda-row { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; padding: 6px 4px; border-bottom: 1px solid var(--color-border-subtle, #333); }
+.agenda-row.downloaded { --status: var(--status-downloaded); }
+.agenda-row.missing { --status: var(--status-missing); }
+.agenda-row.upcoming { --status: var(--status-upcoming); }
+.agenda-row.unmonitored { --status: var(--status-unmonitored); }
+.agenda-row.event { --status: var(--status-event); }
+.agenda-row .what { font-weight: 500; overflow-wrap: anywhere; }
+.agenda-row .detail { display: block; font-weight: 400; }
+.agenda-row .status { font-size: 0.8em; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--status); color: var(--status); white-space: nowrap; }
+
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0 0; padding: 0; font-size: 0.85em; color: var(--color-text-secondary, #bbb); }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--status-upcoming); }
+.dot.downloaded { background: var(--status-downloaded); }
+.dot.missing { background: var(--status-missing); }
+.dot.unmonitored { background: var(--status-unmonitored); }
+.dot.event { background: var(--status-event); }
+.empty, .problem { color: var(--color-text-muted, #999); margin: 4px 0; }
+.problem { color: var(--color-warning, #fb4); }
+
+@container (max-width: 640px) {
+  .heading { order: -1; flex-basis: 100%; text-align: left; }
+  .cell { min-height: 3.2em; }
+  .cell .entries { display: none; }
+  .cell .dots { display: flex; }
+  .week { grid-template-columns: minmax(0, 1fr); }
+  .week .day-column:has(.none) h3 { opacity: 0.7; }
+  .agenda-row { grid-template-columns: 5em minmax(0, 1fr); }
+  .agenda-row .status { grid-column: 2; justify-self: start; }
+}

@@ -1,0 +1,294 @@
+{
+  "sdk": 1,
+  "id": "calendar",
+  "version": "1.4.0",
+  "title": "Calendar",
+  "description": "Upcoming episodes from Sonarr, movie releases from Radarr, album releases from Lidarr, and events from calendar feeds (ICS) and Home Assistant calendars. Each group sees only the releases its tag rules allow.",
+  "services": {
+    "sonarr": {
+      "label": "Sonarr",
+      "secretHeader": "X-Api-Key",
+      "testPath": "/api/v3/system/status"
+    },
+    "radarr": {
+      "label": "Radarr",
+      "secretHeader": "X-Api-Key",
+      "testPath": "/api/v3/system/status"
+    },
+    "lidarr": {
+      "label": "Lidarr",
+      "secretHeader": "X-Api-Key",
+      "testPath": "/api/v1/system/status"
+    },
+    "ics": {
+      "label": "Calendar feed (ICS)",
+      "secretPlacement": "url"
+    },
+    "homeassistant": {
+      "label": "Home Assistant calendar",
+      "secretHeader": "Authorization",
+      "secretScheme": "Bearer"
+    }
+  },
+  "settings": [
+    {
+      "type": "services",
+      "key": "services",
+      "label": "Sonarr, Radarr, Lidarr, calendar feeds and Home Assistant calendars",
+      "kinds": [
+        "sonarr",
+        "radarr",
+        "lidarr",
+        "ics",
+        "homeassistant"
+      ],
+      "min": 1,
+      "max": 10
+    },
+    {
+      "type": "enum",
+      "key": "view",
+      "label": "Opens on (month, week, day or list)",
+      "options": [
+        "month",
+        "week",
+        "day",
+        "list"
+      ],
+      "default": "month"
+    },
+    {
+      "type": "number",
+      "key": "days",
+      "label": "Days in the list view",
+      "min": 1,
+      "max": 31,
+      "default": 7
+    },
+    {
+      "type": "boolean",
+      "key": "includeUnmonitored",
+      "label": "Include unmonitored",
+      "default": false
+    }
+  ],
+  "actions": [
+    {
+      "name": "episodes",
+      "service": "sonarr",
+      "access": "read",
+      "method": "GET",
+      "path": "/api/v3/calendar",
+      "query": {
+        "start": {
+          "type": "datetime"
+        },
+        "end": {
+          "type": "datetime"
+        },
+        "unmonitored": {
+          "type": "boolean"
+        },
+        "includeSeries": {
+          "type": "fixed",
+          "value": "true"
+        }
+      },
+      "fields": [
+        "id",
+        "seasonNumber",
+        "episodeNumber",
+        "title",
+        "airDateUtc",
+        "hasFile",
+        "monitored",
+        "series.title",
+        "series.tags"
+      ],
+      "cacheSeconds": 300,
+      "scope": {
+        "kind": "tags",
+        "itemTagsPath": "series.tags",
+        "tagSource": {
+          "action": "sonarrTags",
+          "idField": "id",
+          "labelField": "label"
+        },
+        "untagged": true
+      }
+    },
+    {
+      "name": "movies",
+      "service": "radarr",
+      "access": "read",
+      "method": "GET",
+      "path": "/api/v3/calendar",
+      "query": {
+        "start": {
+          "type": "datetime"
+        },
+        "end": {
+          "type": "datetime"
+        },
+        "unmonitored": {
+          "type": "boolean"
+        }
+      },
+      "fields": [
+        "id",
+        "title",
+        "year",
+        "inCinemas",
+        "digitalRelease",
+        "physicalRelease",
+        "hasFile",
+        "monitored",
+        "tags"
+      ],
+      "cacheSeconds": 300,
+      "scope": {
+        "kind": "tags",
+        "itemTagsPath": "tags",
+        "tagSource": {
+          "action": "radarrTags",
+          "idField": "id",
+          "labelField": "label"
+        },
+        "untagged": true
+      }
+    },
+    {
+      "name": "albums",
+      "service": "lidarr",
+      "access": "read",
+      "method": "GET",
+      "path": "/api/v1/calendar",
+      "query": {
+        "start": {
+          "type": "datetime"
+        },
+        "end": {
+          "type": "datetime"
+        },
+        "unmonitored": {
+          "type": "boolean"
+        },
+        "includeArtist": {
+          "type": "fixed",
+          "value": "true"
+        }
+      },
+      "fields": [
+        "id",
+        "title",
+        "releaseDate",
+        "monitored",
+        "statistics.percentOfTracks",
+        "artist.artistName",
+        "artist.tags"
+      ],
+      "cacheSeconds": 300,
+      "scope": {
+        "kind": "tags",
+        "itemTagsPath": "artist.tags",
+        "tagSource": {
+          "action": "lidarrTags",
+          "idField": "id",
+          "labelField": "label"
+        },
+        "untagged": true
+      }
+    },
+    {
+      "name": "events",
+      "service": "ics",
+      "access": "read",
+      "method": "GET",
+      "path": "/",
+      "format": "ics",
+      "query": {
+        "start": {
+          "type": "datetime"
+        },
+        "end": {
+          "type": "datetime"
+        }
+      },
+      "fields": [
+        "uid",
+        "summary",
+        "start",
+        "end",
+        "allDay",
+        "location"
+      ],
+      "cacheSeconds": 900
+    },
+    {
+      "name": "haEvents",
+      "service": "homeassistant",
+      "access": "read",
+      "method": "GET",
+      "path": "",
+      "query": {
+        "start": {
+          "type": "datetime"
+        },
+        "end": {
+          "type": "datetime"
+        }
+      },
+      "fields": [
+        "uid",
+        "summary",
+        "start.dateTime",
+        "start.date",
+        "end.dateTime",
+        "end.date",
+        "location"
+      ],
+      "cacheSeconds": 300
+    },
+    {
+      "name": "sonarrTags",
+      "service": "sonarr",
+      "access": "read",
+      "method": "GET",
+      "path": "/api/v3/tag",
+      "fields": [
+        "id",
+        "label"
+      ],
+      "cacheSeconds": 60
+    },
+    {
+      "name": "radarrTags",
+      "service": "radarr",
+      "access": "read",
+      "method": "GET",
+      "path": "/api/v3/tag",
+      "fields": [
+        "id",
+        "label"
+      ],
+      "cacheSeconds": 60
+    },
+    {
+      "name": "lidarrTags",
+      "service": "lidarr",
+      "access": "read",
+      "method": "GET",
+      "path": "/api/v1/tag",
+      "fields": [
+        "id",
+        "label"
+      ],
+      "cacheSeconds": 60
+    }
+  ],
+  "ui": {
+    "entry": "index.html",
+    "minHeight": 220,
+    "wide": true
+  }
+}

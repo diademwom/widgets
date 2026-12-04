@@ -1,0 +1,72 @@
+# Checks every push and pull request: typecheck, build, and package every widget (with Calomir's install limits).
+# On main, then publishes each widget whose manifest version went up to the Rawn repository, whose own workflow
+# signs it and puts it on GitHub Pages.
+# Needs: a diademwom GitHub App installed on Rawn only, with Contents: read and write. Its app ID goes in the
+#        RAWN_APP_ID variable and its private key in the RAWN_APP_PRIVATE_KEY secret. A push made with an app token
+#        starts Rawn's publish workflow (one made with this workflow's own GITHUB_TOKEN wouldn't).
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: widgets
+          path: dist/
+
+  publish:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publish-to-rawn
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.RAWN_APP_ID }}
+          private-key: ${{ secrets.RAWN_APP_PRIVATE_KEY }}
+          owner: diademwom
+          repositories: Rawn
+      - uses: actions/checkout@v5
+        with:
+          repository: diademwom/Rawn
+          token: ${{ steps.app.outputs.token }}
+          path: rawn
+      - id: copy
+        run: node scripts/publish-to-rawn.mjs rawn
+      - if: steps.copy.outputs.published != ''
+        working-directory: rawn
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          BOT: ${{ steps.app.outputs.app-slug }}[bot]
+        run: |
+          git config user.name "$BOT"
+          git config user.email "$(gh api "/users/$BOT" --jq .id)+$BOT@users.noreply.github.com"
+          git add packages/widgets
+          git commit -m "Publish ${{ steps.copy.outputs.published }}" -m "From diademwom/widgets@${{ github.sha }}"
+          git push origin HEAD:main

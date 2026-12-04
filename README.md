@@ -1,0 +1,34 @@
+# Diadem widgets
+
+The source of the Diadem widgets, one folder per widget under `widgets/<id>/`. Built widgets are published through [Rawn](https://github.com/diademwom/Rawn), the gemstone repository that apps such as [Calomir](https://github.com/Shalar/Calomir) install from.
+
+| Widget | What it shows |
+|---|---|
+| [`calendar`](widgets/calendar) | Sonarr episodes, Radarr and Lidarr releases, calendar feeds (ICS) and Home Assistant calendars. |
+
+## Working on a widget
+
+```sh
+npm install
+npm run check      # typecheck, build every widget into dist/<id>/, and package dist/<id>-<version>.zip
+```
+
+`npm run build -- calendar` builds just one. A zip from `dist/` can be uploaded in Calomir under **Settings → Widgets → Installation** to try it out.
+
+How a widget is made (the manifest, the SDK, the sandbox and its limits) is covered in [calomir-widget-template](https://github.com/Shalar/calomir-widget-template) and Calomir's [docs/widgets.md](https://github.com/Shalar/Calomir/blob/main/docs/widgets.md).
+
+## Adding a widget
+
+1. Create `widgets/<id>/` with `manifest.json` (its `id` must match the folder name) and `ui/index.html` plus its scripts and styles.
+2. Run `npm run check`.
+3. Add it to the table above.
+
+## Releasing
+
+Raise `version` in the widget's `manifest.json` and push to `main`. CI checks every widget, then copies each one whose version is now higher than Rawn's into Rawn's `packages/widgets/<id>/` and pushes. Rawn's own workflow then signs the index and publishes it. Commits that don't raise a version never change what's in Rawn, and a version lower than Rawn's fails the run.
+
+By hand, with Rawn checked out next to this repository: `npm run build && npm run publish:rawn -- ../Rawn`.
+
+## Licence
+
+MIT; see [LICENSE](LICENSE).
