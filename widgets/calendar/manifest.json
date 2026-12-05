@@ -1,9 +1,9 @@
 {
   "sdk": 1,
   "id": "calendar",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "requires": {
-    "calomir": "1.1.0-alpha.5"
+    "calomir": "1.1.0-alpha.6"
   },
   "title": "Calendar",
   "description": "Upcoming episodes from Sonarr, movie releases from Radarr, album releases from Lidarr, and events from calendar feeds (ICS) and Home Assistant calendars. Each group sees only the releases its tag rules allow. People can add their own calendar feeds where an admin allows it, and each person chooses which sources to show.",
@@ -16,6 +16,7 @@
         "help": "In Sonarr: Settings → General → API Key",
         "header": "X-Api-Key"
       },
+      "url": "base",
       "testPath": "/api/v3/system/status"
     },
     "radarr": {
@@ -26,6 +27,7 @@
         "help": "In Radarr: Settings → General → API Key",
         "header": "X-Api-Key"
       },
+      "url": "base",
       "testPath": "/api/v3/system/status"
     },
     "lidarr": {
@@ -36,6 +38,7 @@
         "help": "In Lidarr: Settings → General → API Key",
         "header": "X-Api-Key"
       },
+      "url": "base",
       "testPath": "/api/v1/system/status"
     },
     "ics": {
@@ -54,7 +57,8 @@
         "help": "In Home Assistant: your profile → Security → Long-lived access tokens.",
         "header": "Authorization",
         "format": "Bearer {secret}"
-      }
+      },
+      "url": "full"
     }
   },
   "settings": [

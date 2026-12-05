@@ -1,9 +1,9 @@
 {
   "sdk": 1,
   "id": "now-playing",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "requires": {
-    "calomir": "1.1.0-alpha.5"
+    "calomir": "1.1.0-alpha.6"
   },
   "title": "Now playing",
   "description": "What's playing right now on Jellyfin and Plex: the title, progress, and whether it's paused, optionally with who is watching and on which device. Plex sessions can be filtered per group by library under Data filters: a group sees Plex sessions only from the libraries ticked for it there.",
@@ -17,6 +17,7 @@
         "header": "Authorization",
         "format": "MediaBrowser Token=\"{secret}\""
       },
+      "url": "base",
       "testPath": "/System/Info"
     },
     "plex": {
@@ -27,6 +28,7 @@
         "help": "Your X-Plex-Token: see Plex's support article \"Finding an authentication token\".",
         "header": "X-Plex-Token"
       },
+      "url": "base",
       "testPath": "/status/sessions"
     }
   },
