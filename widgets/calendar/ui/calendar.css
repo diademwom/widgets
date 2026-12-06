@@ -6,7 +6,7 @@
 body { margin: 0; }
 main { padding: 4px 2px 8px; container-type: inline-size; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-button { font: inherit; padding: 4px 10px; border-radius: var(--radius-control, 6px); border: 1px solid var(--color-border-strong, #555); background: transparent; color: var(--color-text-primary, #e5e5e5); cursor: pointer; }
+button { font: inherit; min-height: 24px; min-width: 24px; padding: 4px 10px; border-radius: var(--radius-control, 6px); border: 1px solid var(--color-border-strong, #555); background: transparent; color: var(--color-text-primary, #e5e5e5); cursor: pointer; }
 button:focus-visible { outline: 2px solid var(--color-focus, #66b3ff); outline-offset: 2px; }
 
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 10px; }
@@ -38,7 +38,7 @@ button:focus-visible { outline: 2px solid var(--color-focus, #66b3ff); outline-o
 .week-row:last-child .cell { border-bottom: none; }
 .cell.outside { background: rgba(127, 127, 127, 0.06); }
 .cell.outside .date { opacity: 0.5; }
-.cell .date { align-self: flex-start; border: none; padding: 2px 6px; border-radius: 999px; color: var(--color-text-secondary, #bbb); font-variant-numeric: tabular-nums; }
+.cell .date { align-self: flex-start; min-width: 24px; min-height: 24px; box-sizing: border-box; border: none; padding: 2px 6px; border-radius: 999px; color: var(--color-text-secondary, #bbb); font-variant-numeric: tabular-nums; }
 .cell.today .date { background: var(--color-accent, #f35); color: var(--color-on-accent, #fff); font-weight: 700; }
 .entries { display: grid; gap: 4px; }
 .dots { display: none; flex-wrap: wrap; gap: 3px; padding: 0 4px; }

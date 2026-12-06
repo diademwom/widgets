@@ -1,7 +1,7 @@
 {
   "sdk": 1,
   "id": "calendar",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "requires": {
     "calomir": "1.1.0-alpha.6"
   },
