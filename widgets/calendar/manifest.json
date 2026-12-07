@@ -1,9 +1,9 @@
 {
   "sdk": 1,
   "id": "calendar",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "requires": {
-    "calomir": "1.1.0-alpha.6"
+    "calomir": "1.1.0-alpha.9"
   },
   "title": "Calendar",
   "description": "Upcoming episodes from Sonarr, movie releases from Radarr, album releases from Lidarr, and events from calendar feeds (ICS) and Home Assistant calendars. Each group sees only the releases its tag rules allow. People can add their own calendar feeds where an admin allows it, and each person chooses which sources to show.",
@@ -44,9 +44,10 @@
     "ics": {
       "label": "Calendar feed (ICS)",
       "secret": {
-        "type": "address",
+        "type": "template",
         "label": "Feed address",
-        "help": "The calendar's private subscription link (ICS), such as a Nextcloud or Google Calendar secret address."
+        "help": "The calendar's private subscription link (ICS), such as a Nextcloud or Google Calendar secret address.",
+        "fields": []
       }
     },
     "homeassistant": {
@@ -241,7 +242,7 @@
       "service": "ics",
       "access": "read",
       "method": "GET",
-      "path": "/",
+      "path": "",
       "format": "ics",
       "query": {
         "start": {
