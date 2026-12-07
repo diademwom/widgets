@@ -130,10 +130,10 @@ async function main(): Promise<void> {
   // Posters are fetched once per item and kept, so refreshing doesn't fetch them again.
   const posters = new Map<string, Promise<string | null>>();
   const loadArt: ArtLoader = (art) => {
-    const key = `${art.action}|${art.service}|${art.item}`;
+    const key = `${art.action}|${art.service}|${art.item}|${art.version ?? ""}`;
     let poster = posters.get(key);
     if (poster === undefined) {
-      poster = host.call<string>(art.action, art.service, { path: { item: art.item } }).then((url) => (typeof url === "string" ? url : null), () => null);
+      poster = host.call<string>(art.action, art.service, { path: art.version === undefined ? { item: art.item } : { item: art.item, version: art.version } }).then((url) => (typeof url === "string" ? url : null), () => null);
       posters.set(key, poster);
     }
     return poster;

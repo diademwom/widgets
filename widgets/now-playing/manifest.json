@@ -1,7 +1,7 @@
 {
   "sdk": 1,
   "id": "now-playing",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "requires": {
     "calomir": "1.1.0-alpha.6"
   },
@@ -119,9 +119,9 @@
         "MediaContainer.Metadata.Player.state",
         "MediaContainer.Metadata.TranscodeSession.videoDecision",
         "MediaContainer.Metadata.librarySectionID",
-        "MediaContainer.Metadata.ratingKey",
-        "MediaContainer.Metadata.parentRatingKey",
-        "MediaContainer.Metadata.grandparentRatingKey"
+        "MediaContainer.Metadata.thumb",
+        "MediaContainer.Metadata.parentThumb",
+        "MediaContainer.Metadata.grandparentThumb"
       ],
       "cacheSeconds": 5,
       "scope": {
@@ -169,9 +169,12 @@
       "service": "plex",
       "access": "read",
       "method": "GET",
-      "path": "/library/metadata/{item}/thumb",
+      "path": "/library/metadata/{item}/thumb/{version}",
       "pathParams": {
         "item": {
+          "type": "id"
+        },
+        "version": {
           "type": "id"
         }
       },

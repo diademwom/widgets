@@ -26,7 +26,7 @@ export interface Playing {
   readonly user: string | null;
   readonly device: string | null;
   /** The poster to show: the series' for an episode, the album's for a track, else the item's own. */
-  readonly art: { readonly action: "jellyfinArt" | "plexArt"; readonly service: string; readonly item: string } | null;
+  readonly art: { readonly action: "jellyfinArt" | "plexArt"; readonly service: string; readonly item: string; readonly version?: string } | null;
 }
 
 export interface PlayingResult {
@@ -59,9 +59,10 @@ interface JellyfinSession {
 
 interface PlexSession {
   readonly sessionKey?: string;
-  readonly ratingKey?: string;
-  readonly parentRatingKey?: string;
-  readonly grandparentRatingKey?: string;
+  /** Poster paths, as Plex gives them: "/library/metadata/<id>/thumb/<version>". */
+  readonly thumb?: string;
+  readonly parentThumb?: string;
+  readonly grandparentThumb?: string;
   readonly type?: string;
   readonly title?: string;
   readonly grandparentTitle?: string;
@@ -129,6 +130,17 @@ function fromJellyfin(server: string, serviceId: string, session: JellyfinSessio
   };
 }
 
+/** The first of Plex's poster paths that's an ordinary "/library/metadata/<id>/thumb/<version>", as an art request. */
+function plexArt(serviceId: string, paths: readonly (string | undefined)[]): Playing["art"] {
+  for (const path of paths) {
+    const match = typeof path === "string" ? /^\/library\/metadata\/(\d{1,20})\/thumb\/(\d{1,20})$/.exec(path) : null;
+    if (match?.[1] !== undefined && match[2] !== undefined) {
+      return { action: "plexArt", service: serviceId, item: match[1], version: match[2] };
+    }
+  }
+  return null;
+}
+
 function fromPlex(server: string, serviceId: string, session: PlexSession): Playing {
   const kind: MediaKind = session.type === "episode" ? "episode" : session.type === "movie" ? "movie" : session.type === "track" ? "track" : "other";
   return {
@@ -146,8 +158,7 @@ function fromPlex(server: string, serviceId: string, session: PlexSession): Play
     transcoding: session.TranscodeSession?.videoDecision === "transcode",
     user: text(session.User?.title),
     device: device(text(session.Player?.title), text(session.Player?.product)),
-    art: ((id) => (id === null ? null : { action: "plexArt" as const, service: serviceId, item: id }))(
-      kind === "episode" ? artId(session.grandparentRatingKey, session.ratingKey) : kind === "track" ? artId(session.parentRatingKey, session.ratingKey) : artId(session.ratingKey)),
+    art: plexArt(serviceId, kind === "episode" ? [session.grandparentThumb, session.thumb] : kind === "track" ? [session.parentThumb, session.thumb] : [session.thumb]),
   };
 }
 
