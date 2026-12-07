@@ -1,12 +1,12 @@
 {
   "sdk": 1,
   "id": "now-playing",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "requires": {
     "calomir": "1.1.0-alpha.10"
   },
   "title": "Now playing",
-  "description": "What's playing right now on Jellyfin and Plex: the title, progress, and whether it's paused, optionally with who is watching and on which device. Plex sessions can be filtered per group by library under Data filters: a group sees Plex sessions only from the libraries ticked for it there, with each item's poster.",
+  "description": "What's playing right now on Jellyfin and Plex: the title, progress, and whether it's paused, optionally with who is watching and on which device. Under Data filters, each group can see everyone's names, only their own, or none (People), and Plex sessions can be filtered per group by library, with each item's poster.",
   "services": {
     "jellyfin": {
       "label": "Jellyfin",
@@ -74,6 +74,7 @@
       },
       "fields": [
         "Id",
+        "UserId",
         "UserName",
         "Client",
         "DeviceName",
@@ -94,7 +95,34 @@
         "NowPlayingItem.SeriesId",
         "NowPlayingItem.AlbumId"
       ],
-      "cacheSeconds": 5
+      "cacheSeconds": 5,
+      "people": [
+        {
+          "id": "UserId",
+          "names": [
+            "UserName"
+          ],
+          "hidden": [
+            "DeviceName"
+          ],
+          "accounts": {
+            "action": "jellyfinUsers",
+            "id": "Id",
+            "label": "Name"
+          }
+        }
+      ]
+    },
+    {
+      "name": "jellyfinUsers",
+      "service": "jellyfin",
+      "method": "GET",
+      "path": "/Users",
+      "fields": [
+        "Id",
+        "Name"
+      ],
+      "cacheSeconds": 300
     },
     {
       "name": "plexSessions",
@@ -113,6 +141,7 @@
         "MediaContainer.Metadata.year",
         "MediaContainer.Metadata.duration",
         "MediaContainer.Metadata.viewOffset",
+        "MediaContainer.Metadata.User.id",
         "MediaContainer.Metadata.User.title",
         "MediaContainer.Metadata.Player.title",
         "MediaContainer.Metadata.Player.product",
@@ -138,6 +167,24 @@
           },
           "unset": false
         }
+      ],
+      "people": [
+        {
+          "items": "MediaContainer.Metadata",
+          "id": "User.id",
+          "names": [
+            "User.title"
+          ],
+          "hidden": [
+            "Player.title"
+          ],
+          "accounts": {
+            "action": "plexAccounts",
+            "items": "MediaContainer.Account",
+            "id": "id",
+            "label": "name"
+          }
+        }
       ]
     },
     {
@@ -149,6 +196,17 @@
       "fields": [
         "MediaContainer.Directory.key",
         "MediaContainer.Directory.title"
+      ],
+      "cacheSeconds": 300
+    },
+    {
+      "name": "plexAccounts",
+      "service": "plex",
+      "method": "GET",
+      "path": "/accounts",
+      "fields": [
+        "MediaContainer.Account.id",
+        "MediaContainer.Account.name"
       ],
       "cacheSeconds": 300
     },
