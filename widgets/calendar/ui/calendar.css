@@ -1,5 +1,6 @@
 /* Purpose: The calendar widget's look. Colours come from the viewer's theme, sent by Calomir as CSS custom properties.
    Status colours: downloaded = success, missing = danger, not out yet = info, unmonitored = muted text, feed events = accent.
+   Feed events are hollow rings, not dots: a theme's accent can be close to its danger red.
    Narrow widgets (container query): the month grid shows coloured dots and the week stacks its days. */
 :root { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 14px; color: var(--color-text-primary, #e5e5e5); background: transparent;
   --status-downloaded: var(--color-success, #4c8); --status-missing: var(--color-danger, #e55); --status-upcoming: var(--color-info, #5ad); --status-unmonitored: var(--color-text-muted, #999); --status-event: var(--color-accent, #a6f); }
@@ -72,7 +73,7 @@ button:focus-visible { outline: 2px solid var(--color-focus, #66b3ff); outline-o
 .dot.downloaded { background: var(--status-downloaded); }
 .dot.missing { background: var(--status-missing); }
 .dot.unmonitored { background: var(--status-unmonitored); }
-.dot.event { background: var(--status-event); }
+.dot.event { background: transparent; box-shadow: inset 0 0 0 2px var(--status-event); }
 .empty, .problem { color: var(--color-text-muted, #999); margin: 4px 0; }
 .problem { color: var(--color-warning, #fb4); }
 
