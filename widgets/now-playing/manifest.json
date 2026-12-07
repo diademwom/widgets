@@ -1,12 +1,12 @@
 {
   "sdk": 1,
   "id": "now-playing",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "requires": {
     "calomir": "1.1.0-alpha.6"
   },
   "title": "Now playing",
-  "description": "What's playing right now on Jellyfin and Plex: the title, progress, and whether it's paused, optionally with who is watching and on which device. Plex sessions can be filtered per group by library under Data filters: a group sees Plex sessions only from the libraries ticked for it there.",
+  "description": "What's playing right now on Jellyfin and Plex: the title, progress, and whether it's paused, optionally with who is watching and on which device. Plex sessions can be filtered per group by library under Data filters: a group sees Plex sessions only from the libraries ticked for it there, with each item's poster.",
   "services": {
     "jellyfin": {
       "label": "Jellyfin",
@@ -89,7 +89,10 @@
         "NowPlayingItem.RunTimeTicks",
         "PlayState.PositionTicks",
         "PlayState.IsPaused",
-        "PlayState.PlayMethod"
+        "PlayState.PlayMethod",
+        "NowPlayingItem.Id",
+        "NowPlayingItem.SeriesId",
+        "NowPlayingItem.AlbumId"
       ],
       "cacheSeconds": 5
     },
@@ -115,7 +118,10 @@
         "MediaContainer.Metadata.Player.product",
         "MediaContainer.Metadata.Player.state",
         "MediaContainer.Metadata.TranscodeSession.videoDecision",
-        "MediaContainer.Metadata.librarySectionID"
+        "MediaContainer.Metadata.librarySectionID",
+        "MediaContainer.Metadata.ratingKey",
+        "MediaContainer.Metadata.parentRatingKey",
+        "MediaContainer.Metadata.grandparentRatingKey"
       ],
       "cacheSeconds": 5,
       "scope": {
@@ -142,6 +148,36 @@
         "MediaContainer.Directory.title"
       ],
       "cacheSeconds": 300
+    },
+    {
+      "name": "jellyfinArt",
+      "service": "jellyfin",
+      "access": "read",
+      "method": "GET",
+      "path": "/Items/{item}/Images/Primary",
+      "pathParams": {
+        "item": {
+          "type": "id"
+        }
+      },
+      "format": "image",
+      "fields": [],
+      "cacheSeconds": 3600
+    },
+    {
+      "name": "plexArt",
+      "service": "plex",
+      "access": "read",
+      "method": "GET",
+      "path": "/library/metadata/{item}/thumb",
+      "pathParams": {
+        "item": {
+          "type": "id"
+        }
+      },
+      "format": "image",
+      "fields": [],
+      "cacheSeconds": 3600
     }
   ],
   "ui": {

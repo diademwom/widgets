@@ -1,7 +1,8 @@
 /**
  * Purpose: The now-playing widget's entry point: shows what's playing on the configured Jellyfin and Plex servers.
  * Responsibilities: Load the sessions every few seconds (only while the page is visible), and draw one card per
- *                   playing item: title, series or artist, a progress bar, paused or playing, and optionally who and where.
+ *                   playing item: its poster, title, series or artist, a progress bar, paused or playing, and optionally who and
+ *                   where. Posters are fetched once per item and kept.
  * Public APIs: none (entry point)
  * Dependencies: @diademwom/calomir-widget-sdk, ./sessions, ./strings
  * Notes: Runs sandboxed with no network: data comes only through host.call(). Reading only, so it works the same for
@@ -43,8 +44,28 @@ function subtitle(item: Playing, text: NowPlayingStrings): string | null {
   }
 }
 
-function card(item: Playing, text: NowPlayingStrings, showUsers: boolean, manyServers: boolean): HTMLElement {
-  const root = element("article", item.paused ? "item paused" : "item");
+/** A poster's data: URL, or null when it couldn't be had. */
+type ArtLoader = (art: NonNullable<Playing["art"]>) => Promise<string | null>;
+
+function card(item: Playing, text: NowPlayingStrings, showUsers: boolean, manyServers: boolean, loadArt: ArtLoader): HTMLElement {
+  const article = element("article", item.paused ? "item paused" : "item");
+  // The poster sits beside the text; it appears once loaded, and the card stays as it is if there's none.
+  const root = element("div", "body");
+  if (item.art !== null) {
+    const art = document.createElement("img");
+    art.className = "art";
+    art.alt = "";
+    art.hidden = true;
+    void loadArt(item.art).then((url) => {
+      if (url !== null) {
+        art.src = url;
+        art.hidden = false;
+        article.classList.add("has-art");
+      }
+    });
+    article.append(art);
+  }
+  article.append(root);
   const head = element("div", "head");
   const state = element("span", "state", item.paused ? "❚❚" : "▶");
   state.setAttribute("role", "img");
@@ -86,7 +107,7 @@ function card(item: Playing, text: NowPlayingStrings, showUsers: boolean, manySe
   if (meta.childElementCount > 0) {
     root.append(meta);
   }
-  return root;
+  return article;
 }
 
 async function main(): Promise<void> {
@@ -106,11 +127,22 @@ async function main(): Promise<void> {
   const refreshMs = Math.max(5, Math.min(300, Number(host.init.settings["refreshSeconds"] ?? 15))) * 1000;
   const manyServers = host.init.services.length > 1;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // Posters are fetched once per item and kept, so refreshing doesn't fetch them again.
+  const posters = new Map<string, Promise<string | null>>();
+  const loadArt: ArtLoader = (art) => {
+    const key = `${art.action}|${art.service}|${art.item}`;
+    let poster = posters.get(key);
+    if (poster === undefined) {
+      poster = host.call<string>(art.action, art.service, { path: { item: art.item } }).then((url) => (typeof url === "string" ? url : null), () => null);
+      posters.set(key, poster);
+    }
+    return poster;
+  };
 
   const refresh = async (): Promise<void> => {
     clearTimeout(timer);
     const { playing, problems } = await loadPlaying(host);
-    const nodes: HTMLElement[] = playing.map((item) => card(item, text, showUsers, manyServers));
+    const nodes: HTMLElement[] = playing.map((item) => card(item, text, showUsers, manyServers, loadArt));
     if (playing.length === 0) {
       nodes.push(element("p", "empty", text.nothing));
     }

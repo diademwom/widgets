@@ -25,6 +25,8 @@ export interface Playing {
   readonly transcoding: boolean;
   readonly user: string | null;
   readonly device: string | null;
+  /** The poster to show: the series' for an episode, the album's for a track, else the item's own. */
+  readonly art: { readonly action: "jellyfinArt" | "plexArt"; readonly service: string; readonly item: string } | null;
 }
 
 export interface PlayingResult {
@@ -48,12 +50,18 @@ interface JellyfinSession {
     readonly AlbumArtist?: string;
     readonly Artists?: string[];
     readonly RunTimeTicks?: number;
+    readonly Id?: string;
+    readonly SeriesId?: string;
+    readonly AlbumId?: string;
   };
   readonly PlayState?: { readonly PositionTicks?: number; readonly IsPaused?: boolean; readonly PlayMethod?: string };
 }
 
 interface PlexSession {
   readonly sessionKey?: string;
+  readonly ratingKey?: string;
+  readonly parentRatingKey?: string;
+  readonly grandparentRatingKey?: string;
   readonly type?: string;
   readonly title?: string;
   readonly grandparentTitle?: string;
@@ -87,7 +95,12 @@ function joined(...parts: (string | null)[]): string | null {
   return kept.length === 0 ? null : kept.join(" — ");
 }
 
-function fromJellyfin(server: string, session: JellyfinSession): Playing | null {
+/** An id Calomir's image action accepts (letters, digits, "-" and "_"), or null. */
+function artId(...candidates: (string | undefined)[]): string | null {
+  return candidates.find((candidate): candidate is string => typeof candidate === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(candidate)) ?? null;
+}
+
+function fromJellyfin(server: string, serviceId: string, session: JellyfinSession): Playing | null {
   const item = session.NowPlayingItem;
   if (item === undefined) {
     return null;
@@ -111,10 +124,12 @@ function fromJellyfin(server: string, session: JellyfinSession): Playing | null 
     transcoding: session.PlayState?.PlayMethod === "Transcode",
     user: text(session.UserName),
     device: device(text(session.DeviceName), text(session.Client)),
+    art: ((id) => (id === null ? null : { action: "jellyfinArt" as const, service: serviceId, item: id }))(
+      kind === "episode" ? artId(item.SeriesId, item.Id) : kind === "track" ? artId(item.AlbumId, item.Id) : artId(item.Id)),
   };
 }
 
-function fromPlex(server: string, session: PlexSession): Playing {
+function fromPlex(server: string, serviceId: string, session: PlexSession): Playing {
   const kind: MediaKind = session.type === "episode" ? "episode" : session.type === "movie" ? "movie" : session.type === "track" ? "track" : "other";
   return {
     key: `${server}:${session.sessionKey ?? ""}`,
@@ -131,6 +146,8 @@ function fromPlex(server: string, session: PlexSession): Playing {
     transcoding: session.TranscodeSession?.videoDecision === "transcode",
     user: text(session.User?.title),
     device: device(text(session.Player?.title), text(session.Player?.product)),
+    art: ((id) => (id === null ? null : { action: "plexArt" as const, service: serviceId, item: id }))(
+      kind === "episode" ? artId(session.grandparentRatingKey, session.ratingKey) : kind === "track" ? artId(session.parentRatingKey, session.ratingKey) : artId(session.ratingKey)),
   };
 }
 
@@ -140,11 +157,11 @@ export async function loadPlaying(host: WidgetHost): Promise<PlayingResult> {
     try {
       if (service.kind === "jellyfin") {
         const sessions = await host.call<JellyfinSession[]>("jellyfinSessions", service.id);
-        return { playing: (Array.isArray(sessions) ? sessions : []).map((session) => fromJellyfin(service.name, session)).filter((item): item is Playing => item !== null) };
+        return { playing: (Array.isArray(sessions) ? sessions : []).map((session) => fromJellyfin(service.name, service.id, session)).filter((item): item is Playing => item !== null) };
       }
       if (service.kind === "plex") {
         const answer = await host.call<{ MediaContainer?: { Metadata?: PlexSession[] } }>("plexSessions", service.id);
-        return { playing: (answer.MediaContainer?.Metadata ?? []).map((session) => fromPlex(service.name, session)) };
+        return { playing: (answer.MediaContainer?.Metadata ?? []).map((session) => fromPlex(service.name, service.id, session)) };
       }
       return { playing: [] };
     } catch (error: unknown) {

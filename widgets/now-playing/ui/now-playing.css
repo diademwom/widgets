@@ -5,6 +5,9 @@ body { margin: 0; }
 main { display: grid; gap: 8px; padding: 4px 2px 8px; }
 
 .item { display: grid; gap: 4px; padding: 8px 10px; border-left: 3px solid var(--color-accent, #f35); border-radius: 4px; background: var(--color-surface-strong, #2a2550); min-width: 0; }
+.item.has-art { grid-template-columns: 48px minmax(0, 1fr); gap: 10px; align-items: start; }
+.art { width: 48px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 3px; background: var(--color-surface, #241f3f); }
+.body { display: grid; gap: 4px; min-width: 0; }
 .item.paused { border-left-color: var(--color-text-muted, #999); }
 .head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .state { flex: none; width: 1.2em; font-size: 0.8em; color: var(--color-accent, #f35); }
