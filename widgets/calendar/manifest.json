@@ -1,9 +1,9 @@
 {
   "sdk": 1,
   "id": "calendar",
-  "version": "1.8.1",
+  "version": "1.9.0",
   "requires": {
-    "calomir": "1.1.0-alpha.9"
+    "calomir": "1.1.0-alpha.10"
   },
   "title": "Calendar",
   "description": "Upcoming episodes from Sonarr, movie releases from Radarr, album releases from Lidarr, and events from calendar feeds (ICS) and Home Assistant calendars. Each group sees only the releases its tag rules allow. People can add their own calendar feeds where an admin allows it, and each person chooses which sources to show.",
@@ -144,16 +144,19 @@
         "series.tags"
       ],
       "cacheSeconds": 300,
-      "scope": {
-        "kind": "tags",
-        "itemTagsPath": "series.tags",
-        "tagSource": {
-          "action": "sonarrTags",
-          "idField": "id",
-          "labelField": "label"
-        },
-        "untagged": true
-      }
+      "filters": [
+        {
+          "name": "tag",
+          "label": "Tags",
+          "value": "series.tags",
+          "options": {
+            "action": "sonarrTags",
+            "id": "id",
+            "label": "label"
+          },
+          "unset": true
+        }
+      ]
     },
     {
       "name": "movies",
@@ -184,16 +187,19 @@
         "tags"
       ],
       "cacheSeconds": 300,
-      "scope": {
-        "kind": "tags",
-        "itemTagsPath": "tags",
-        "tagSource": {
-          "action": "radarrTags",
-          "idField": "id",
-          "labelField": "label"
-        },
-        "untagged": true
-      }
+      "filters": [
+        {
+          "name": "tag",
+          "label": "Tags",
+          "value": "tags",
+          "options": {
+            "action": "radarrTags",
+            "id": "id",
+            "label": "label"
+          },
+          "unset": true
+        }
+      ]
     },
     {
       "name": "albums",
@@ -226,16 +232,19 @@
         "artist.tags"
       ],
       "cacheSeconds": 300,
-      "scope": {
-        "kind": "tags",
-        "itemTagsPath": "artist.tags",
-        "tagSource": {
-          "action": "lidarrTags",
-          "idField": "id",
-          "labelField": "label"
-        },
-        "untagged": true
-      }
+      "filters": [
+        {
+          "name": "tag",
+          "label": "Tags",
+          "value": "artist.tags",
+          "options": {
+            "action": "lidarrTags",
+            "id": "id",
+            "label": "label"
+          },
+          "unset": true
+        }
+      ]
     },
     {
       "name": "events",
