@@ -146,8 +146,9 @@ export async function loadRecent(host: WidgetHost, seriesLabel: (name: string, n
         return { items: (answer.Items ?? []).map((item) => fromJellyfin(service.name, service.id, item)) };
       }
       if (service.kind === "grimmory") {
-        const books = await host.call<GrimmoryBook[]>("grimmoryRecent", service.id);
-        return { items: (Array.isArray(books) ? books : []).map((book) => fromGrimmory(service.name, service.id, book, seriesLabel)) };
+        // Grimmory's book list, newest additions first (its "recently added" endpoint can come back empty).
+        const page = await host.call<{ content?: GrimmoryBook[] }>("grimmoryRecent", service.id);
+        return { items: (Array.isArray(page.content) ? page.content : []).map((book) => fromGrimmory(service.name, service.id, book, seriesLabel)) };
       }
       return { items: [] };
     } catch (error: unknown) {

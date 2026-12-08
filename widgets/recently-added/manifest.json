@@ -1,7 +1,7 @@
 {
   "sdk": 1,
   "id": "recently-added",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "requires": {
     "calomir": "1.1.0-alpha.12"
   },
@@ -245,27 +245,36 @@
       "name": "grimmoryRecent",
       "service": "grimmory",
       "method": "GET",
-      "path": "/api/v1/app/books/recently-added",
+      "path": "/api/v1/app/books",
       "cacheSeconds": 120,
       "query": {
-        "limit": {
+        "page": {
+          "type": "fixed",
+          "value": "0"
+        },
+        "size": {
           "type": "fixed",
           "value": "24"
+        },
+        "sort": {
+          "type": "fixed",
+          "value": "addedOn,desc"
         }
       },
       "fields": [
-        "id",
-        "title",
-        "authors",
-        "seriesName",
-        "seriesNumber",
-        "libraryId",
-        "addedOn"
+        "content.id",
+        "content.title",
+        "content.authors",
+        "content.seriesName",
+        "content.seriesNumber",
+        "content.libraryId",
+        "content.addedOn"
       ],
       "filters": [
         {
           "name": "library",
           "label": "Libraries",
+          "items": "content",
           "value": "libraryId",
           "options": {
             "action": "grimmoryLibraries",
@@ -280,7 +289,7 @@
       "name": "grimmoryLibraries",
       "service": "grimmory",
       "method": "GET",
-      "path": "/api/v1/app/libraries",
+      "path": "/api/v1/libraries",
       "fields": [
         "id",
         "name"
