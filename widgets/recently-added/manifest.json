@@ -1,0 +1,306 @@
+{
+  "sdk": 1,
+  "id": "recently-added",
+  "version": "1.0.0",
+  "requires": {
+    "calomir": "1.1.0-alpha.12"
+  },
+  "title": "Recently added",
+  "description": "What's new on Jellyfin, Plex and Grimmory, with posters and covers: movies, episodes, seasons, albums and books, newest first. Plex and Grimmory items can be filtered per group by library under Data filters.",
+  "ui": {
+    "entry": "index.html",
+    "minHeight": 160,
+    "wide": false
+  },
+  "services": {
+    "jellyfin": {
+      "label": "Jellyfin",
+      "secret": {
+        "type": "key",
+        "label": "API key",
+        "help": "In Jellyfin: Dashboard → API Keys.",
+        "header": "Authorization",
+        "format": "MediaBrowser Token=\"{secret}\""
+      },
+      "url": "base",
+      "testPath": "/System/Info"
+    },
+    "plex": {
+      "label": "Plex",
+      "secret": {
+        "type": "key",
+        "label": "Plex token",
+        "help": "Your X-Plex-Token: see Plex's support article \"Finding an authentication token\".",
+        "header": "X-Plex-Token"
+      },
+      "url": "base",
+      "testPath": "/status/sessions"
+    },
+    "grimmory": {
+      "label": "Grimmory",
+      "url": "base",
+      "testPath": "/api/v1/users/me",
+      "secret": {
+        "type": "login",
+        "label": "Grimmory login",
+        "help": "A Grimmory account's username and password (a local account: single sign-on accounts can't sign in here).",
+        "session": {
+          "signIn": {
+            "method": "POST",
+            "path": "/api/v1/auth/login",
+            "json": {
+              "username": "{username}",
+              "password": "{password}"
+            }
+          },
+          "keep": {
+            "from": "json",
+            "path": "accessToken",
+            "sendAs": "Authorization",
+            "format": "Bearer {secret}"
+          }
+        }
+      }
+    }
+  },
+  "settings": [
+    {
+      "type": "services",
+      "key": "services",
+      "label": "Jellyfin, Plex and Grimmory servers",
+      "kinds": [
+        "jellyfin",
+        "plex",
+        "grimmory"
+      ],
+      "min": 1,
+      "max": 10
+    },
+    {
+      "type": "number",
+      "key": "count",
+      "label": "Items shown",
+      "min": 3,
+      "max": 24,
+      "default": 12
+    },
+    {
+      "type": "number",
+      "key": "refreshMinutes",
+      "label": "Refresh every (minutes)",
+      "min": 5,
+      "max": 240,
+      "default": 15
+    }
+  ],
+  "actions": [
+    {
+      "name": "plexRecent",
+      "service": "plex",
+      "method": "GET",
+      "path": "/library/recentlyAdded",
+      "cacheSeconds": 120,
+      "headers": {
+        "X-Plex-Container-Start": "0",
+        "X-Plex-Container-Size": "24"
+      },
+      "fields": [
+        "MediaContainer.Metadata.ratingKey",
+        "MediaContainer.Metadata.type",
+        "MediaContainer.Metadata.title",
+        "MediaContainer.Metadata.grandparentTitle",
+        "MediaContainer.Metadata.parentTitle",
+        "MediaContainer.Metadata.index",
+        "MediaContainer.Metadata.parentIndex",
+        "MediaContainer.Metadata.year",
+        "MediaContainer.Metadata.addedAt",
+        "MediaContainer.Metadata.thumb",
+        "MediaContainer.Metadata.parentThumb",
+        "MediaContainer.Metadata.grandparentThumb",
+        "MediaContainer.Metadata.librarySectionID",
+        "MediaContainer.Metadata.librarySectionTitle"
+      ],
+      "filters": [
+        {
+          "name": "library",
+          "label": "Libraries",
+          "items": "MediaContainer.Metadata",
+          "value": "librarySectionID",
+          "options": {
+            "action": "plexLibraries",
+            "items": "MediaContainer.Directory",
+            "id": "key",
+            "label": "title"
+          },
+          "unset": false
+        }
+      ]
+    },
+    {
+      "name": "plexLibraries",
+      "service": "plex",
+      "method": "GET",
+      "path": "/library/sections",
+      "fields": [
+        "MediaContainer.Directory.key",
+        "MediaContainer.Directory.title"
+      ],
+      "cacheSeconds": 300
+    },
+    {
+      "name": "plexArt",
+      "service": "plex",
+      "method": "GET",
+      "path": "/library/metadata/{item}/thumb/{version}",
+      "pathParams": {
+        "item": {
+          "type": "id",
+          "maxLength": 20
+        },
+        "version": {
+          "type": "id",
+          "maxLength": 20
+        }
+      },
+      "fields": [],
+      "format": "image",
+      "cacheSeconds": 3600
+    },
+    {
+      "name": "jellyfinRecent",
+      "service": "jellyfin",
+      "method": "GET",
+      "path": "/Items",
+      "cacheSeconds": 120,
+      "query": {
+        "SortBy": {
+          "type": "fixed",
+          "value": "DateCreated"
+        },
+        "SortOrder": {
+          "type": "fixed",
+          "value": "Descending"
+        },
+        "Recursive": {
+          "type": "fixed",
+          "value": "true"
+        },
+        "IncludeItemTypes": {
+          "type": "fixed",
+          "value": "Movie,Episode,MusicAlbum"
+        },
+        "Limit": {
+          "type": "fixed",
+          "value": "24"
+        },
+        "Fields": {
+          "type": "fixed",
+          "value": "DateCreated"
+        },
+        "IsMissing": {
+          "type": "fixed",
+          "value": "false"
+        }
+      },
+      "fields": [
+        "Items.Id",
+        "Items.Name",
+        "Items.Type",
+        "Items.SeriesName",
+        "Items.SeriesId",
+        "Items.ParentIndexNumber",
+        "Items.IndexNumber",
+        "Items.ProductionYear",
+        "Items.DateCreated",
+        "Items.AlbumArtist",
+        "Items.AlbumId"
+      ]
+    },
+    {
+      "name": "jellyfinArt",
+      "service": "jellyfin",
+      "method": "GET",
+      "path": "/Items/{item}/Images/Primary",
+      "pathParams": {
+        "item": {
+          "type": "id",
+          "maxLength": 64
+        }
+      },
+      "query": {
+        "maxHeight": {
+          "type": "fixed",
+          "value": "450"
+        },
+        "quality": {
+          "type": "fixed",
+          "value": "85"
+        }
+      },
+      "fields": [],
+      "format": "image",
+      "cacheSeconds": 3600
+    },
+    {
+      "name": "grimmoryRecent",
+      "service": "grimmory",
+      "method": "GET",
+      "path": "/api/v1/app/books/recently-added",
+      "cacheSeconds": 120,
+      "query": {
+        "limit": {
+          "type": "fixed",
+          "value": "24"
+        }
+      },
+      "fields": [
+        "id",
+        "title",
+        "authors",
+        "seriesName",
+        "seriesNumber",
+        "libraryId",
+        "addedOn"
+      ],
+      "filters": [
+        {
+          "name": "library",
+          "label": "Libraries",
+          "value": "libraryId",
+          "options": {
+            "action": "grimmoryLibraries",
+            "id": "id",
+            "label": "name"
+          },
+          "unset": false
+        }
+      ]
+    },
+    {
+      "name": "grimmoryLibraries",
+      "service": "grimmory",
+      "method": "GET",
+      "path": "/api/v1/app/libraries",
+      "fields": [
+        "id",
+        "name"
+      ],
+      "cacheSeconds": 300
+    },
+    {
+      "name": "grimmoryCover",
+      "service": "grimmory",
+      "method": "GET",
+      "path": "/api/v1/media/book/{book}/thumbnail",
+      "pathParams": {
+        "book": {
+          "type": "id",
+          "maxLength": 20
+        }
+      },
+      "fields": [],
+      "format": "image",
+      "cacheSeconds": 3600
+    }
+  ]
+}
