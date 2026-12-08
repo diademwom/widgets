@@ -1,0 +1,221 @@
+{
+  "sdk": 1,
+  "id": "media-stats",
+  "version": "1.0.0",
+  "requires": {
+    "calomir": "1.1.0-alpha.12"
+  },
+  "title": "Media stats",
+  "description": "What's been watched on Plex (through Tautulli): top movies, shows, people and platforms over the last days, and library sizes; and Jellyfin's library sizes. Under Data filters, each group can see everyone's names, only their own, or none (People).",
+  "ui": {
+    "entry": "index.html",
+    "minHeight": 160,
+    "wide": false
+  },
+  "services": {
+    "tautulli": {
+      "label": "Tautulli",
+      "url": "base",
+      "secret": {
+        "type": "key",
+        "label": "API key",
+        "help": "In Tautulli: Settings → Web Interface → API key.",
+        "query": "apikey"
+      }
+    },
+    "jellyfin": {
+      "label": "Jellyfin",
+      "secret": {
+        "type": "key",
+        "label": "API key",
+        "help": "In Jellyfin: Dashboard → API Keys.",
+        "header": "Authorization",
+        "format": "MediaBrowser Token=\"{secret}\""
+      },
+      "url": "base",
+      "testPath": "/System/Info"
+    }
+  },
+  "settings": [
+    {
+      "type": "services",
+      "key": "services",
+      "label": "Tautulli and Jellyfin",
+      "kinds": [
+        "tautulli",
+        "jellyfin"
+      ],
+      "min": 1,
+      "max": 6
+    },
+    {
+      "type": "enum",
+      "key": "days",
+      "label": "Over the last (days)",
+      "options": [
+        "7",
+        "30",
+        "90",
+        "365"
+      ],
+      "default": "30"
+    },
+    {
+      "type": "boolean",
+      "key": "showPeople",
+      "label": "Show the people who watched most",
+      "default": true
+    }
+  ],
+  "actions": [
+    {
+      "name": "homeStats",
+      "service": "tautulli",
+      "method": "GET",
+      "path": "/api/v2",
+      "cacheSeconds": 300,
+      "query": {
+        "cmd": {
+          "type": "fixed",
+          "value": "get_home_stats"
+        },
+        "time_range": {
+          "type": "integer",
+          "min": 1,
+          "max": 3650
+        },
+        "stats_count": {
+          "type": "fixed",
+          "value": "5"
+        },
+        "stats_type": {
+          "type": "fixed",
+          "value": "plays"
+        }
+      },
+      "fields": [
+        "response.data.stat_id",
+        "response.data.rows.title",
+        "response.data.rows.grandparent_title",
+        "response.data.rows.total_plays",
+        "response.data.rows.total_duration",
+        "response.data.rows.users_watched",
+        "response.data.rows.year",
+        "response.data.rows.platform",
+        "response.data.rows.user",
+        "response.data.rows.friendly_name",
+        "response.data.rows.user_id",
+        "response.data.rows.user_thumb",
+        "response.data.rows.last_watch",
+        "response.data.rows.thumb",
+        "response.data.rows.grandparent_thumb",
+        "response.data.rows.media_type"
+      ],
+      "people": [
+        {
+          "items": "response.data.rows",
+          "id": "user_id",
+          "names": [
+            "user",
+            "friendly_name"
+          ],
+          "images": [
+            "user_thumb"
+          ],
+          "accounts": {
+            "action": "users",
+            "items": "response.data",
+            "id": "user_id",
+            "label": "friendly_name",
+            "email": "email"
+          }
+        }
+      ]
+    },
+    {
+      "name": "users",
+      "service": "tautulli",
+      "method": "GET",
+      "path": "/api/v2",
+      "cacheSeconds": 300,
+      "query": {
+        "cmd": {
+          "type": "fixed",
+          "value": "get_users"
+        }
+      },
+      "fields": [
+        "response.data.user_id",
+        "response.data.friendly_name",
+        "response.data.email"
+      ]
+    },
+    {
+      "name": "libraries",
+      "service": "tautulli",
+      "method": "GET",
+      "path": "/api/v2",
+      "cacheSeconds": 600,
+      "query": {
+        "cmd": {
+          "type": "fixed",
+          "value": "get_libraries"
+        }
+      },
+      "fields": [
+        "response.data.section_id",
+        "response.data.section_name",
+        "response.data.section_type",
+        "response.data.count",
+        "response.data.parent_count",
+        "response.data.child_count"
+      ]
+    },
+    {
+      "name": "poster",
+      "service": "tautulli",
+      "method": "GET",
+      "path": "/api/v2",
+      "format": "image",
+      "fields": [],
+      "cacheSeconds": 3600,
+      "query": {
+        "cmd": {
+          "type": "fixed",
+          "value": "pms_image_proxy"
+        },
+        "img": {
+          "type": "text",
+          "maxLength": 200
+        },
+        "width": {
+          "type": "fixed",
+          "value": "150"
+        },
+        "height": {
+          "type": "fixed",
+          "value": "225"
+        },
+        "fallback": {
+          "type": "fixed",
+          "value": "poster"
+        }
+      }
+    },
+    {
+      "name": "jellyfinCounts",
+      "service": "jellyfin",
+      "method": "GET",
+      "path": "/Items/Counts",
+      "cacheSeconds": 600,
+      "fields": [
+        "MovieCount",
+        "SeriesCount",
+        "EpisodeCount",
+        "AlbumCount",
+        "SongCount",
+        "BookCount"
+      ]
+    }
+  ]
+}
