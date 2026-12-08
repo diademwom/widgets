@@ -7,6 +7,7 @@ The source of the Diadem widgets, one folder per widget under `widgets/<id>/`. B
 | [`calendar`](widgets/calendar) | Sonarr episodes, Radarr and Lidarr releases, calendar feeds (ICS) and Home Assistant calendars. People can add their own feeds where allowed, and choose which sources to show. |
 | [`downloads`](widgets/downloads) | Downloads in qBittorrent, Transmission, Deluge, SABnzbd and NZBGet, with pause and resume. Each group can be limited to some categories. |
 | [`now-playing`](widgets/now-playing) | What's playing on Jellyfin and Plex, with progress and (optionally) who is watching. Plex sessions can be filtered per group by library. |
+| [`pihole`](widgets/pihole) | Pi-hole 6: queries today, blocked share, blocklist size, active clients and the most blocked domains, with pausing blocking. |
 
 ## Working on a widget
 

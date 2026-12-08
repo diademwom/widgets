@@ -1,0 +1,138 @@
+{
+  "sdk": 1,
+  "id": "pihole",
+  "version": "1.0.0",
+  "requires": {
+    "calomir": "1.1.0-alpha.11"
+  },
+  "title": "Pi-hole",
+  "description": "Pi-hole 6: queries today, how many were blocked, the blocklist's size, active clients and the most blocked domains. Groups that may change data can pause blocking for a while and turn it back on.",
+  "ui": {
+    "entry": "index.html",
+    "minHeight": 120,
+    "wide": false
+  },
+  "services": {
+    "pihole": {
+      "label": "Pi-hole",
+      "url": "base",
+      "secret": {
+        "type": "login",
+        "label": "Pi-hole password",
+        "help": "The username isn't used: enter anything. For the password, an app password is best (Settings → Web interface / API → Configure app password).",
+        "session": {
+          "signIn": {
+            "method": "POST",
+            "path": "/api/auth",
+            "json": {
+              "password": "{password}"
+            }
+          },
+          "keep": {
+            "from": "json",
+            "path": "session.sid",
+            "sendAs": "X-FTL-SID"
+          }
+        }
+      }
+    }
+  },
+  "settings": [
+    {
+      "type": "services",
+      "key": "services",
+      "label": "Pi-holes",
+      "kinds": [
+        "pihole"
+      ],
+      "min": 1,
+      "max": 5
+    },
+    {
+      "type": "boolean",
+      "key": "showTopBlocked",
+      "label": "Show the most blocked domains",
+      "default": true
+    },
+    {
+      "type": "number",
+      "key": "refreshSeconds",
+      "label": "Refresh every (seconds)",
+      "min": 10,
+      "max": 600,
+      "default": 30
+    }
+  ],
+  "actions": [
+    {
+      "name": "summary",
+      "service": "pihole",
+      "method": "GET",
+      "path": "/api/stats/summary",
+      "cacheSeconds": 10,
+      "fields": [
+        "queries.total",
+        "queries.blocked",
+        "queries.percent_blocked",
+        "queries.unique_domains",
+        "clients.active",
+        "clients.total",
+        "gravity.domains_being_blocked",
+        "gravity.last_update"
+      ]
+    },
+    {
+      "name": "blocking",
+      "service": "pihole",
+      "method": "GET",
+      "path": "/api/dns/blocking",
+      "fields": [
+        "blocking",
+        "timer"
+      ]
+    },
+    {
+      "name": "topBlocked",
+      "service": "pihole",
+      "method": "GET",
+      "path": "/api/stats/top_domains",
+      "cacheSeconds": 30,
+      "query": {
+        "blocked": {
+          "type": "fixed",
+          "value": "true"
+        },
+        "count": {
+          "type": "integer",
+          "min": 1,
+          "max": 20
+        }
+      },
+      "fields": [
+        "domains.domain",
+        "domains.count"
+      ]
+    },
+    {
+      "name": "setBlocking",
+      "service": "pihole",
+      "access": "write",
+      "method": "POST",
+      "path": "/api/dns/blocking",
+      "body": {
+        "blocking": {
+          "type": "boolean"
+        },
+        "timer": {
+          "type": "integer",
+          "min": 1,
+          "max": 86400
+        }
+      },
+      "fields": [
+        "blocking",
+        "timer"
+      ]
+    }
+  ]
+}
