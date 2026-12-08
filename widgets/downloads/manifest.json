@@ -1,0 +1,742 @@
+{
+  "sdk": 1,
+  "id": "downloads",
+  "version": "1.0.0",
+  "requires": {
+    "calomir": "1.1.0-alpha.11"
+  },
+  "title": "Downloads",
+  "description": "Downloads in qBittorrent, Transmission, Deluge, SABnzbd and NZBGet: progress, speed and time left, with pause and resume for groups that may change data. Under Data filters, each group can be limited to some categories (labels).",
+  "ui": {
+    "entry": "index.html",
+    "minHeight": 120,
+    "wide": false
+  },
+  "services": {
+    "qbittorrent": {
+      "label": "qBittorrent",
+      "url": "base",
+      "secret": {
+        "type": "login",
+        "label": "qBittorrent login",
+        "help": "The Web UI's username and password (Options → Web UI).",
+        "session": {
+          "signIn": {
+            "method": "POST",
+            "path": "/api/v2/auth/login",
+            "form": {
+              "username": "{username}",
+              "password": "{password}"
+            }
+          },
+          "keep": {
+            "from": "cookie",
+            "names": [
+              "SID"
+            ]
+          }
+        }
+      }
+    },
+    "transmission": {
+      "label": "Transmission",
+      "url": "base",
+      "secret": {
+        "type": "login",
+        "label": "Transmission login",
+        "help": "The RPC username and password (rpc-username and rpc-password in settings.json).",
+        "session": {
+          "keep": {
+            "from": "header",
+            "name": "X-Transmission-Session-Id"
+          },
+          "handshakeStatus": 409,
+          "basic": true
+        }
+      }
+    },
+    "deluge": {
+      "label": "Deluge",
+      "url": "base",
+      "secret": {
+        "type": "login",
+        "label": "Deluge web password",
+        "help": "The web interface's password. The username isn't used: enter anything.",
+        "session": {
+          "signIn": {
+            "method": "POST",
+            "path": "/json",
+            "json": {
+              "method": "auth.login",
+              "params": [
+                "{password}"
+              ],
+              "id": 1
+            }
+          },
+          "keep": {
+            "from": "cookie",
+            "names": [
+              "_session_id"
+            ]
+          }
+        }
+      }
+    },
+    "sabnzbd": {
+      "label": "SABnzbd",
+      "url": "base",
+      "secret": {
+        "type": "key",
+        "label": "API key",
+        "help": "In SABnzbd: Config → General → Security → API Key.",
+        "query": "apikey"
+      }
+    },
+    "nzbget": {
+      "label": "NZBGet",
+      "url": "base",
+      "testPath": "/jsonrpc/version",
+      "secret": {
+        "type": "login",
+        "label": "NZBGet login",
+        "help": "The control username and password (Settings → Security)."
+      }
+    }
+  },
+  "settings": [
+    {
+      "type": "services",
+      "key": "services",
+      "label": "Download clients",
+      "kinds": [
+        "qbittorrent",
+        "transmission",
+        "deluge",
+        "sabnzbd",
+        "nzbget"
+      ],
+      "min": 1,
+      "max": 10
+    },
+    {
+      "type": "boolean",
+      "key": "hideFinished",
+      "label": "Hide finished and seeding downloads",
+      "default": true
+    },
+    {
+      "type": "number",
+      "key": "refreshSeconds",
+      "label": "Refresh every (seconds)",
+      "min": 5,
+      "max": 300,
+      "default": 10
+    }
+  ],
+  "actions": [
+    {
+      "name": "qbitTorrents",
+      "service": "qbittorrent",
+      "method": "GET",
+      "path": "/api/v2/torrents/info",
+      "fields": [
+        "hash",
+        "name",
+        "progress",
+        "state",
+        "dlspeed",
+        "upspeed",
+        "eta",
+        "size",
+        "category"
+      ],
+      "cacheSeconds": 3,
+      "filters": [
+        {
+          "name": "category",
+          "label": "Categories",
+          "value": "category",
+          "options": {
+            "action": "qbitCategories",
+            "id": "name",
+            "label": "name"
+          },
+          "unset": true
+        }
+      ]
+    },
+    {
+      "name": "qbitCategories",
+      "service": "qbittorrent",
+      "method": "GET",
+      "path": "/api/v2/torrents/categories",
+      "fields": [
+        "*.name"
+      ],
+      "cacheSeconds": 60
+    },
+    {
+      "name": "qbitStop",
+      "service": "qbittorrent",
+      "access": "write",
+      "method": "POST",
+      "path": "/api/v2/torrents/stop",
+      "bodyFormat": "form",
+      "body": {
+        "hashes": {
+          "type": "ids",
+          "maxLength": 64,
+          "max": 200,
+          "join": "|"
+        }
+      },
+      "fields": []
+    },
+    {
+      "name": "qbitStart",
+      "service": "qbittorrent",
+      "access": "write",
+      "method": "POST",
+      "path": "/api/v2/torrents/start",
+      "bodyFormat": "form",
+      "body": {
+        "hashes": {
+          "type": "ids",
+          "maxLength": 64,
+          "max": 200,
+          "join": "|"
+        }
+      },
+      "fields": []
+    },
+    {
+      "name": "qbitPause",
+      "service": "qbittorrent",
+      "access": "write",
+      "method": "POST",
+      "path": "/api/v2/torrents/pause",
+      "bodyFormat": "form",
+      "body": {
+        "hashes": {
+          "type": "ids",
+          "maxLength": 64,
+          "max": 200,
+          "join": "|"
+        }
+      },
+      "fields": []
+    },
+    {
+      "name": "qbitResume",
+      "service": "qbittorrent",
+      "access": "write",
+      "method": "POST",
+      "path": "/api/v2/torrents/resume",
+      "bodyFormat": "form",
+      "body": {
+        "hashes": {
+          "type": "ids",
+          "maxLength": 64,
+          "max": 200,
+          "join": "|"
+        }
+      },
+      "fields": []
+    },
+    {
+      "name": "trTorrents",
+      "service": "transmission",
+      "method": "POST",
+      "path": "/transmission/rpc",
+      "fields": [
+        "arguments.torrents.hashString",
+        "arguments.torrents.name",
+        "arguments.torrents.percentDone",
+        "arguments.torrents.status",
+        "arguments.torrents.rateDownload",
+        "arguments.torrents.rateUpload",
+        "arguments.torrents.eta",
+        "arguments.torrents.totalSize",
+        "arguments.torrents.labels",
+        "arguments.torrents.error",
+        "arguments.torrents.errorString"
+      ],
+      "cacheSeconds": 3,
+      "body": {
+        "method": {
+          "type": "fixed",
+          "value": "torrent-get"
+        },
+        "arguments": {
+          "type": "json",
+          "value": {
+            "fields": [
+              "hashString",
+              "name",
+              "percentDone",
+              "status",
+              "rateDownload",
+              "rateUpload",
+              "eta",
+              "totalSize",
+              "labels",
+              "error",
+              "errorString"
+            ]
+          }
+        }
+      },
+      "filters": [
+        {
+          "name": "category",
+          "label": "Labels",
+          "items": "arguments.torrents",
+          "value": "labels",
+          "options": {
+            "fromItems": true
+          },
+          "unset": true
+        }
+      ]
+    },
+    {
+      "name": "trStop",
+      "service": "transmission",
+      "access": "write",
+      "method": "POST",
+      "path": "/transmission/rpc",
+      "inputs": {
+        "ids": {
+          "type": "ids",
+          "maxLength": 64,
+          "max": 200
+        }
+      },
+      "fields": [
+        "result"
+      ],
+      "body": {
+        "method": {
+          "type": "fixed",
+          "value": "torrent-stop"
+        },
+        "arguments": {
+          "type": "json",
+          "value": {
+            "ids": "{ids}"
+          }
+        }
+      }
+    },
+    {
+      "name": "trStart",
+      "service": "transmission",
+      "access": "write",
+      "method": "POST",
+      "path": "/transmission/rpc",
+      "inputs": {
+        "ids": {
+          "type": "ids",
+          "maxLength": 64,
+          "max": 200
+        }
+      },
+      "fields": [
+        "result"
+      ],
+      "body": {
+        "method": {
+          "type": "fixed",
+          "value": "torrent-start"
+        },
+        "arguments": {
+          "type": "json",
+          "value": {
+            "ids": "{ids}"
+          }
+        }
+      }
+    },
+    {
+      "name": "dlTorrents",
+      "service": "deluge",
+      "method": "POST",
+      "path": "/json",
+      "fields": [
+        "result.torrents.*.name",
+        "result.torrents.*.progress",
+        "result.torrents.*.state",
+        "result.torrents.*.download_payload_rate",
+        "result.torrents.*.upload_payload_rate",
+        "result.torrents.*.eta",
+        "result.torrents.*.total_size",
+        "result.torrents.*.label",
+        "error.message"
+      ],
+      "cacheSeconds": 3,
+      "body": {
+        "method": {
+          "type": "fixed",
+          "value": "web.update_ui"
+        },
+        "params": {
+          "type": "json",
+          "value": [
+            [
+              "name",
+              "progress",
+              "state",
+              "download_payload_rate",
+              "upload_payload_rate",
+              "eta",
+              "total_size",
+              "label"
+            ],
+            {}
+          ]
+        },
+        "id": {
+          "type": "json",
+          "value": 2
+        }
+      },
+      "filters": [
+        {
+          "name": "category",
+          "label": "Labels",
+          "items": "result.torrents",
+          "value": "label",
+          "options": {
+            "fromItems": true
+          },
+          "unset": true
+        }
+      ]
+    },
+    {
+      "name": "dlPause",
+      "service": "deluge",
+      "access": "write",
+      "method": "POST",
+      "path": "/json",
+      "inputs": {
+        "hashes": {
+          "type": "ids",
+          "maxLength": 64,
+          "max": 200
+        }
+      },
+      "fields": [
+        "error.message"
+      ],
+      "body": {
+        "method": {
+          "type": "fixed",
+          "value": "core.pause_torrents"
+        },
+        "params": {
+          "type": "json",
+          "value": [
+            "{hashes}"
+          ]
+        },
+        "id": {
+          "type": "json",
+          "value": 3
+        }
+      }
+    },
+    {
+      "name": "dlResume",
+      "service": "deluge",
+      "access": "write",
+      "method": "POST",
+      "path": "/json",
+      "inputs": {
+        "hashes": {
+          "type": "ids",
+          "maxLength": 64,
+          "max": 200
+        }
+      },
+      "fields": [
+        "error.message"
+      ],
+      "body": {
+        "method": {
+          "type": "fixed",
+          "value": "core.resume_torrents"
+        },
+        "params": {
+          "type": "json",
+          "value": [
+            "{hashes}"
+          ]
+        },
+        "id": {
+          "type": "json",
+          "value": 3
+        }
+      }
+    },
+    {
+      "name": "sabQueue",
+      "service": "sabnzbd",
+      "method": "GET",
+      "path": "/api",
+      "query": {
+        "mode": {
+          "type": "fixed",
+          "value": "queue"
+        },
+        "output": {
+          "type": "fixed",
+          "value": "json"
+        }
+      },
+      "fields": [
+        "queue.slots.nzo_id",
+        "queue.slots.filename",
+        "queue.slots.percentage",
+        "queue.slots.status",
+        "queue.slots.mb",
+        "queue.slots.mbleft",
+        "queue.slots.timeleft",
+        "queue.slots.cat",
+        "queue.kbpersec"
+      ],
+      "cacheSeconds": 3,
+      "filters": [
+        {
+          "name": "category",
+          "label": "Categories",
+          "items": "queue.slots",
+          "value": "cat",
+          "options": {
+            "action": "sabCategories",
+            "items": "categories"
+          },
+          "unset": false
+        }
+      ]
+    },
+    {
+      "name": "sabCategories",
+      "service": "sabnzbd",
+      "method": "GET",
+      "path": "/api",
+      "query": {
+        "mode": {
+          "type": "fixed",
+          "value": "get_cats"
+        },
+        "output": {
+          "type": "fixed",
+          "value": "json"
+        }
+      },
+      "fields": [
+        "categories"
+      ],
+      "cacheSeconds": 60
+    },
+    {
+      "name": "sabPause",
+      "service": "sabnzbd",
+      "access": "write",
+      "method": "GET",
+      "path": "/api",
+      "fields": [
+        "status"
+      ],
+      "query": {
+        "mode": {
+          "type": "fixed",
+          "value": "queue"
+        },
+        "name": {
+          "type": "fixed",
+          "value": "pause"
+        },
+        "value": {
+          "type": "ids",
+          "maxLength": 64,
+          "max": 200,
+          "join": ","
+        },
+        "output": {
+          "type": "fixed",
+          "value": "json"
+        }
+      }
+    },
+    {
+      "name": "sabResume",
+      "service": "sabnzbd",
+      "access": "write",
+      "method": "GET",
+      "path": "/api",
+      "fields": [
+        "status"
+      ],
+      "query": {
+        "mode": {
+          "type": "fixed",
+          "value": "queue"
+        },
+        "name": {
+          "type": "fixed",
+          "value": "resume"
+        },
+        "value": {
+          "type": "ids",
+          "maxLength": 64,
+          "max": 200,
+          "join": ","
+        },
+        "output": {
+          "type": "fixed",
+          "value": "json"
+        }
+      }
+    },
+    {
+      "name": "ngGroups",
+      "service": "nzbget",
+      "method": "POST",
+      "path": "/jsonrpc",
+      "fields": [
+        "result.NZBID",
+        "result.NZBName",
+        "result.FileSizeMB",
+        "result.RemainingSizeMB",
+        "result.Status",
+        "result.Category"
+      ],
+      "cacheSeconds": 3,
+      "body": {
+        "method": {
+          "type": "fixed",
+          "value": "listgroups"
+        },
+        "params": {
+          "type": "json",
+          "value": [
+            0
+          ]
+        },
+        "id": {
+          "type": "json",
+          "value": 1
+        }
+      },
+      "filters": [
+        {
+          "name": "category",
+          "label": "Categories",
+          "items": "result",
+          "value": "Category",
+          "options": {
+            "fromItems": true
+          },
+          "unset": true
+        }
+      ]
+    },
+    {
+      "name": "ngStatus",
+      "service": "nzbget",
+      "method": "POST",
+      "path": "/jsonrpc",
+      "fields": [
+        "result.DownloadRate"
+      ],
+      "cacheSeconds": 3,
+      "body": {
+        "method": {
+          "type": "fixed",
+          "value": "status"
+        },
+        "params": {
+          "type": "json",
+          "value": []
+        },
+        "id": {
+          "type": "json",
+          "value": 1
+        }
+      }
+    },
+    {
+      "name": "ngPause",
+      "service": "nzbget",
+      "access": "write",
+      "method": "POST",
+      "path": "/jsonrpc",
+      "inputs": {
+        "ids": {
+          "type": "ids",
+          "maxLength": 64,
+          "max": 200
+        }
+      },
+      "fields": [
+        "result"
+      ],
+      "body": {
+        "method": {
+          "type": "fixed",
+          "value": "editqueue"
+        },
+        "params": {
+          "type": "json",
+          "value": [
+            "GroupPause",
+            "",
+            "{ids}"
+          ]
+        },
+        "id": {
+          "type": "json",
+          "value": 2
+        }
+      }
+    },
+    {
+      "name": "ngResume",
+      "service": "nzbget",
+      "access": "write",
+      "method": "POST",
+      "path": "/jsonrpc",
+      "inputs": {
+        "ids": {
+          "type": "ids",
+          "maxLength": 64,
+          "max": 200
+        }
+      },
+      "fields": [
+        "result"
+      ],
+      "body": {
+        "method": {
+          "type": "fixed",
+          "value": "editqueue"
+        },
+        "params": {
+          "type": "json",
+          "value": [
+            "GroupResume",
+            "",
+            "{ids}"
+          ]
+        },
+        "id": {
+          "type": "json",
+          "value": 2
+        }
+      }
+    }
+  ]
+}
