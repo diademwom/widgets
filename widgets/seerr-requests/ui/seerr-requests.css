@@ -1,0 +1,30 @@
+/* Purpose: The Seerr requests widget's look. Colours come from the viewer's theme, sent by Calomir as CSS custom
+   properties; the fallbacks match Calomir's dark mode. */
+:root { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 14px; color: var(--color-text-primary, #e5e5e5); background: transparent; }
+body { margin: 0; }
+main { display: grid; gap: 8px; padding: 4px 2px 8px; }
+
+.item { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; padding: 8px 10px; border-left: 3px solid var(--color-text-muted, #999); border-radius: 4px; background: var(--color-surface-strong, #2a2550); min-width: 0; }
+.item.pending { border-left-color: var(--color-warning, #db4); }
+.item.declined, .item.failed { border-left-color: var(--color-danger, #e55); }
+.item.available { border-left-color: var(--color-success, #4b8); }
+.item.processing, .item.approved, .item.partial { border-left-color: var(--color-accent, #f35); }
+.poster { width: 40px; aspect-ratio: 2 / 3; border-radius: 3px; overflow: hidden; background: var(--color-surface, #241f3f); }
+.poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.body { display: grid; gap: 3px; min-width: 0; }
+.title { font-weight: 600; overflow-wrap: anywhere; }
+.title .year { font-weight: 400; color: var(--color-text-secondary, #bbb); }
+.meta { display: flex; flex-wrap: wrap; gap: 2px 10px; color: var(--color-text-secondary, #bbb); font-size: 0.85em; }
+.status { font-weight: 600; color: var(--color-text-primary, #e5e5e5); }
+.pending .status { color: var(--color-warning, #db4); }
+.declined .status, .failed .status { color: var(--color-danger, #e55); }
+.available .status { color: var(--color-success, #4b8); }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+button { font: inherit; font-size: 0.85em; min-height: 28px; padding: 3px 12px; border-radius: 4px; border: 1px solid var(--color-border-strong, rgba(255, 255, 255, 0.3)); background: transparent; color: var(--color-text-primary, #e5e5e5); cursor: pointer; }
+button.approve { border-color: var(--color-success, #4b8); }
+button.decline { border-color: var(--color-danger, #e55); }
+button:disabled { opacity: 0.5; cursor: wait; }
+
+.empty, .hint { margin: 4px 2px; color: var(--color-text-secondary, #bbb); }
+.problem { margin: 0 2px; color: var(--color-danger, #e55); font-size: 0.85em; overflow-wrap: anywhere; }
+.server { margin: 6px 2px 0; font-size: 0.9em; font-weight: 600; color: var(--color-text-secondary, #bbb); }

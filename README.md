@@ -10,6 +10,7 @@ The source of the Diadem widgets, one folder per widget under `widgets/<id>/`. B
 | [`now-playing`](widgets/now-playing) | What's playing on Jellyfin and Plex, with progress and (optionally) who is watching. Plex sessions can be filtered per group by library. |
 | [`pihole`](widgets/pihole) | Pi-hole 6: queries today, blocked share, blocklist size, active clients and the most blocked domains, with pausing blocking. |
 | [`recently-added`](widgets/recently-added) | What's new on Jellyfin, Plex and Grimmory, with posters and covers. Plex and Grimmory items can be filtered per group by library. |
+| [`seerr-requests`](widgets/seerr-requests) | Requests in Seerr, each person signed in with their own Seerr account: admins see every request and can approve or decline; everyone else sees their own. |
 
 ## Working on a widget
 
