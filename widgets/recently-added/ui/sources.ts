@@ -1,10 +1,12 @@
 /**
- * Purpose: Loads what's newest on each configured server and turns each server's answer into one shape.
- * Public APIs: Recent, ArtRequest, loadRecent
+ * Purpose: Loads what's newest on each configured server, turns each server's answer into one shape, and sorts it
+ *          into rows: one per server, one per library, or one for everything.
+ * Public APIs: Recent, ArtRequest, Shelf, Grouping, RecentResult, loadRecent
  * Dependencies: @diademwom/calomir-widget-sdk
  * Notes: Calomir keeps only the fields the manifest declares and filters items per group, so every field may be
- *        missing. A failing server adds a problem line; the others still show. Items from all servers are merged and
- *        sorted newest first.
+ *        missing. A failing server adds a problem line; the others still show. Each row is sorted newest first, and
+ *        rows by library are ordered by their newest item. Library names: Plex sends each item's; Grimmory's come
+ *        from its library list; Jellyfin is asked library by library (one row for the server if that fails).
  */
 import { CallFailed, type WidgetHost } from "@diademwom/calomir-widget-sdk";
 
@@ -30,10 +32,22 @@ export interface Recent {
   /** Milliseconds since the epoch. */
   readonly addedAt: number | null;
   readonly art: ArtRequest | null;
+  /** The library it's in, where the server says (or was asked by library). */
+  readonly library: string | null;
+}
+
+export type Grouping = "server" | "library" | "none";
+
+/** One row: a server's items, one of its libraries', or everything (server empty). */
+export interface Shelf {
+  readonly key: string;
+  readonly server: string;
+  readonly library: string | null;
+  readonly items: Recent[];
 }
 
 export interface RecentResult {
-  readonly items: Recent[];
+  readonly shelves: Shelf[];
   readonly problems: { readonly server: string; readonly message: string }[];
 }
 
@@ -56,6 +70,7 @@ interface PlexItem {
   readonly ratingKey?: string; readonly type?: string; readonly title?: string; readonly grandparentTitle?: string; readonly parentTitle?: string;
   readonly index?: number; readonly parentIndex?: number; readonly year?: number; readonly addedAt?: number;
   readonly thumb?: string; readonly parentThumb?: string; readonly grandparentThumb?: string;
+  readonly librarySectionTitle?: string;
 }
 
 /** The first of Plex's poster paths that's an ordinary "/library/metadata/<id>/thumb/<version>". */
@@ -83,6 +98,7 @@ function fromPlex(server: string, serviceId: string, item: PlexItem): Recent {
     year: num(item.year),
     addedAt: added === null ? null : added * 1000,
     art: plexArt(serviceId, kind === "episode" ? [item.grandparentThumb, item.thumb] : kind === "season" ? [item.thumb, item.parentThumb] : [item.thumb]),
+    library: text(item.librarySectionTitle),
   };
 }
 
@@ -92,7 +108,7 @@ interface JellyfinItem {
   readonly AlbumArtist?: string;
 }
 
-function fromJellyfin(server: string, serviceId: string, item: JellyfinItem): Recent {
+function fromJellyfin(server: string, serviceId: string, item: JellyfinItem, library: string | null): Recent {
   const kind: RecentKind = item.Type === "Movie" ? "movie" : item.Type === "Episode" ? "episode" : item.Type === "MusicAlbum" ? "album" : "other";
   const added = text(item.DateCreated) === null ? NaN : Date.parse(item.DateCreated ?? "");
   const art = artId(kind === "episode" ? item.SeriesId ?? item.Id : item.Id);
@@ -107,14 +123,16 @@ function fromJellyfin(server: string, serviceId: string, item: JellyfinItem): Re
     year: num(item.ProductionYear),
     addedAt: Number.isNaN(added) ? null : added,
     art: art === null ? null : { action: "jellyfinArt", service: serviceId, path: { item: art } },
+    library,
   };
 }
 
 interface GrimmoryBook {
   readonly id?: number; readonly title?: string; readonly authors?: readonly string[]; readonly seriesName?: string; readonly seriesNumber?: number; readonly addedOn?: string;
+  readonly libraryId?: number;
 }
 
-function fromGrimmory(server: string, serviceId: string, book: GrimmoryBook, seriesLabel: (name: string, number: number | null) => string): Recent {
+function fromGrimmory(server: string, serviceId: string, book: GrimmoryBook, seriesLabel: (name: string, number: number | null) => string, libraries: ReadonlyMap<number, string>): Recent {
   const added = text(book.addedOn) === null ? NaN : Date.parse(book.addedOn ?? "");
   const authors = (book.authors ?? []).filter((author) => typeof author === "string" && author.trim() !== "");
   const series = text(book.seriesName);
@@ -130,11 +148,59 @@ function fromGrimmory(server: string, serviceId: string, book: GrimmoryBook, ser
     year: null,
     addedAt: Number.isNaN(added) ? null : added,
     art: art === null ? null : { action: "grimmoryCover", service: serviceId, path: { book: art } },
+    library: typeof book.libraryId === "number" ? libraries.get(book.libraryId) ?? null : null,
   };
 }
 
-/** Asks every configured server at once, then merges their items newest first. */
-export async function loadRecent(host: WidgetHost, seriesLabel: (name: string, number: number | null) => string): Promise<RecentResult> {
+/** Jellyfin libraries that can hold what the widget lists (not collections, playlists or live TV). */
+const JELLYFIN_SKIPPED = new Set(["boxsets", "playlists", "livetv", "folders"]);
+
+async function jellyfinItems(host: WidgetHost, service: { readonly id: string; readonly name: string }, byLibrary: boolean): Promise<Recent[]> {
+  const all = async (): Promise<Recent[]> => ((await host.call<{ Items?: JellyfinItem[] }>("jellyfinRecent", service.id)).Items ?? []).map((item) => fromJellyfin(service.name, service.id, item, null));
+  if (!byLibrary) {
+    return all();
+  }
+  let libraries: { readonly Id?: string; readonly Name?: string; readonly CollectionType?: string }[];
+  try {
+    libraries = (await host.call<{ Items?: typeof libraries }>("jellyfinLibraries", service.id)).Items ?? [];
+  } catch {
+    return all(); // No library list: one row for the server.
+  }
+  const rows = await Promise.all(libraries
+    .filter((library) => artId(library.Id) !== null && !JELLYFIN_SKIPPED.has(library.CollectionType ?? ""))
+    .map(async (library) => ((await host.call<{ Items?: JellyfinItem[] }>("jellyfinRecent", service.id, { query: { ParentId: library.Id } })).Items ?? [])
+      .map((item) => fromJellyfin(service.name, service.id, item, text(library.Name)))));
+  return rows.flat();
+}
+
+const newestFirst = (a: Recent, b: Recent): number => (b.addedAt ?? 0) - (a.addedAt ?? 0);
+
+/** Sorts each server's items into rows as the admin chose. */
+function shelvesOf(perServer: readonly { readonly id: string; readonly name: string; readonly items: Recent[] }[], grouping: Grouping): Shelf[] {
+  if (grouping === "none") {
+    return [{ key: "all", server: "", library: null, items: perServer.flatMap((server) => server.items).sort(newestFirst) }];
+  }
+  if (grouping === "server") {
+    return perServer.map((server) => ({ key: server.id, server: server.name, library: null, items: [...server.items].sort(newestFirst) }));
+  }
+  const shelves: Shelf[] = [];
+  for (const server of perServer) {
+    const byLibrary = new Map<string, Recent[]>();
+    for (const item of [...server.items].sort(newestFirst)) {
+      const library = item.library ?? "";
+      byLibrary.set(library, [...(byLibrary.get(library) ?? []), item]);
+    }
+    // Map order is insertion order: the library with the newest item first.
+    for (const [library, items] of byLibrary) {
+      shelves.push({ key: `${server.id}|${library}`, server: server.name, library: library === "" ? null : library, items });
+    }
+  }
+  return shelves;
+}
+
+/** Asks every configured server at once, then sorts their items into rows. */
+export async function loadRecent(host: WidgetHost, grouping: Grouping, seriesLabel: (name: string, number: number | null) => string): Promise<RecentResult> {
+  const byLibrary = grouping === "library";
   const results = await Promise.all(host.init.services.map(async (service) => {
     try {
       if (service.kind === "plex") {
@@ -142,21 +208,25 @@ export async function loadRecent(host: WidgetHost, seriesLabel: (name: string, n
         return { items: (answer.MediaContainer?.Metadata ?? []).map((item) => fromPlex(service.name, service.id, item)) };
       }
       if (service.kind === "jellyfin") {
-        const answer = await host.call<{ Items?: JellyfinItem[] }>("jellyfinRecent", service.id);
-        return { items: (answer.Items ?? []).map((item) => fromJellyfin(service.name, service.id, item)) };
+        return { items: await jellyfinItems(host, service, byLibrary) };
       }
       if (service.kind === "grimmory") {
         // Grimmory's book list, newest additions first (its "recently added" endpoint can come back empty).
-        const page = await host.call<{ content?: GrimmoryBook[] }>("grimmoryRecent", service.id);
-        return { items: (Array.isArray(page.content) ? page.content : []).map((book) => fromGrimmory(service.name, service.id, book, seriesLabel)) };
+        const [page, libraries] = await Promise.all([
+          host.call<{ content?: GrimmoryBook[] }>("grimmoryRecent", service.id),
+          byLibrary ? host.call<{ id?: number; name?: string }[]>("grimmoryLibraries", service.id).catch(() => []) : Promise.resolve([]),
+        ]);
+        const names = new Map((Array.isArray(libraries) ? libraries : []).flatMap((library) => (typeof library.id === "number" && text(library.name) !== null ? [[library.id, text(library.name) ?? ""] as const] : [])));
+        return { items: (Array.isArray(page.content) ? page.content : []).map((book) => fromGrimmory(service.name, service.id, book, seriesLabel, names)) };
       }
       return { items: [] };
     } catch (error: unknown) {
       return { items: [], problem: { server: service.name, message: error instanceof CallFailed || error instanceof Error ? error.message : String(error) } };
     }
   }));
+  const perServer = host.init.services.map((service, index) => ({ id: service.id, name: service.name, items: results[index]?.items ?? [] }));
   return {
-    items: results.flatMap((result) => result.items).sort((a, b) => (b.addedAt ?? 0) - (a.addedAt ?? 0)),
+    shelves: shelvesOf(perServer, grouping).filter((shelf) => shelf.items.length > 0),
     problems: results.flatMap((result) => ("problem" in result ? [result.problem] : [])),
   };
 }

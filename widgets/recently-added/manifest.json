@@ -1,16 +1,16 @@
 {
   "sdk": 1,
   "id": "recently-added",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "requires": {
-    "calomir": "1.1.0-alpha.12"
+    "calomir": "1.1.0-alpha.14"
   },
   "title": "Recently added",
-  "description": "What's new on Jellyfin, Plex and Grimmory, with posters and covers: movies, episodes, seasons, albums and books, newest first. Plex and Grimmory items can be filtered per group by library under Data filters.",
+  "description": "What's new on Jellyfin, Plex and Grimmory, with posters and covers: movies, episodes, seasons, albums and books, newest first, in a row per server (or per library, or one row for everything) that scrolls sideways. Plex and Grimmory items can be filtered per group by library under Data filters.",
   "ui": {
     "entry": "index.html",
-    "minHeight": 160,
-    "wide": false
+    "minHeight": 200,
+    "width": "full"
   },
   "services": {
     "jellyfin": {
@@ -77,11 +77,22 @@
       "max": 10
     },
     {
+      "type": "enum",
+      "key": "group",
+      "label": "Rows (one per server, per library, or one for everything)",
+      "options": [
+        "server",
+        "library",
+        "none"
+      ],
+      "default": "server"
+    },
+    {
       "type": "number",
       "key": "count",
-      "label": "Items shown",
+      "label": "Posters per row",
       "min": 3,
-      "max": 24,
+      "max": 30,
       "default": 12
     },
     {
@@ -102,7 +113,7 @@
       "cacheSeconds": 120,
       "headers": {
         "X-Plex-Container-Start": "0",
-        "X-Plex-Container-Size": "24"
+        "X-Plex-Container-Size": "60"
       },
       "fields": [
         "MediaContainer.Metadata.ratingKey",
@@ -191,7 +202,7 @@
         },
         "Limit": {
           "type": "fixed",
-          "value": "24"
+          "value": "40"
         },
         "Fields": {
           "type": "fixed",
@@ -200,6 +211,10 @@
         "IsMissing": {
           "type": "fixed",
           "value": "false"
+        },
+        "ParentId": {
+          "type": "id",
+          "maxLength": 64
         }
       },
       "fields": [
@@ -215,6 +230,18 @@
         "Items.AlbumArtist",
         "Items.AlbumId"
       ]
+    },
+    {
+      "name": "jellyfinLibraries",
+      "service": "jellyfin",
+      "method": "GET",
+      "path": "/Library/MediaFolders",
+      "fields": [
+        "Items.Id",
+        "Items.Name",
+        "Items.CollectionType"
+      ],
+      "cacheSeconds": 300
     },
     {
       "name": "jellyfinArt",
@@ -254,7 +281,7 @@
         },
         "size": {
           "type": "fixed",
-          "value": "24"
+          "value": "60"
         },
         "sort": {
           "type": "fixed",

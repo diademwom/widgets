@@ -4,6 +4,8 @@
  *                   locale's first day of the week), draw the toolbar (previous/next, today, title, view switch) and,
  *                   with several sources, which to show (the viewer's own marked); remember the last view and the
  *                   hidden sources in the viewer's storage; load that range's entries and draw the view with its legend.
+ *                   In a narrow frame (a phone, one column) it offers only the day and the list, showing the list in
+ *                   place of a month or week grid until there's room again.
  * Public APIs: none (entry point)
  * Dependencies: @diademwom/calomir-widget-sdk, ./calendar-data, ./calendar-views, ./strings
  * Notes: Runs sandboxed with no network: data comes only through host.call(), already filtered by Calomir for the
@@ -17,6 +19,14 @@ import { element, renderLegend, renderView, type View } from "./calendar-views.j
 import { strings, type CalendarStrings } from "./strings.js";
 
 const VIEWS: readonly View[] = ["month", "week", "day", "list"];
+/** The views a narrow frame offers: a month or week grid doesn't fit. */
+const NARROW_VIEWS: readonly View[] = ["day", "list"];
+/** Narrower than this (CSS px of the frame), grids don't fit: the SDK's "narrow" band. */
+const NARROW_WIDTH = 480;
+
+function isNarrow(): boolean {
+  return window.innerWidth < NARROW_WIDTH;
+}
 
 /** The locale's first day of the week, as Date.getDay() numbers it (0 = Sunday). */
 function firstDayOfWeek(locale: string): number {
@@ -120,11 +130,17 @@ async function main(): Promise<void> {
   const hidden = new Set((await read<string[]>("hidden")) ?? []);
   let anchor = startOfLocalDay(new Date());
   let shown = 0;
+  let narrow = isNarrow();
   const showing = (): typeof host.init.services => host.init.services.filter((service) => !hidden.has(service.id));
 
   const show = async (): Promise<void> => {
     const ticket = (shown += 1);
-    const range = rangeOf(view, anchor, firstDay, listDays);
+    // A narrow frame (a phone, or one column) has no room for a month or week grid: it shows the list instead, and
+    // offers only the day and the list. The viewer's choice comes back once there's room.
+    narrow = isNarrow();
+    const offered = narrow ? NARROW_VIEWS : VIEWS;
+    const current: View = offered.includes(view) ? view : "list";
+    const range = rangeOf(current, anchor, firstDay, listDays);
     root.setAttribute("aria-busy", "true");
     const data = await loadEntries(host, showing(), text, range.from, addDays(range.from, range.days));
     if (ticket !== shown) {
@@ -133,19 +149,19 @@ async function main(): Promise<void> {
     root.replaceChildren();
     const toolbar = element("div", "toolbar");
     const nav = element("div", "nav");
-    const previous = button("‹", () => { anchor = step(view, anchor, -1, listDays); void show(); });
+    const previous = button("‹", () => { anchor = step(current, anchor, -1, listDays); void show(); });
     previous.setAttribute("aria-label", text.previous);
-    const next = button("›", () => { anchor = step(view, anchor, 1, listDays); void show(); });
+    const next = button("›", () => { anchor = step(current, anchor, 1, listDays); void show(); });
     next.setAttribute("aria-label", text.next);
     nav.append(previous, next, button(text.today, () => { anchor = startOfLocalDay(new Date()); void show(); }));
-    const title = element("h2", "heading", titleOf(view, range, anchor, locale));
+    const title = element("h2", "heading", titleOf(current, range, anchor, locale));
     title.setAttribute("aria-live", "polite");
     const views = element("div", "views");
     views.setAttribute("role", "group");
     views.setAttribute("aria-label", text.view);
-    for (const candidate of VIEWS) {
-      const choice = button(viewLabel(text, candidate), () => { view = candidate; save("view", candidate); void show(); }, candidate === view ? "active" : undefined);
-      choice.setAttribute("aria-pressed", String(candidate === view));
+    for (const candidate of offered) {
+      const choice = button(viewLabel(text, candidate), () => { view = candidate; save("view", candidate); void show(); }, candidate === current ? "active" : undefined);
+      choice.setAttribute("aria-pressed", String(candidate === current));
       views.append(choice);
     }
     toolbar.append(nav, title, views);
@@ -176,7 +192,7 @@ async function main(): Promise<void> {
     if (host.init.services.length === 0) {
       root.append(element("p", "empty", text.noServices));
     }
-    renderView(root, view, {
+    renderView(root, current, {
       locale, text, showSource: showing().length > 1,
       openDay: (day) => { view = "day"; anchor = day; void show(); },
     }, data.entries, range);
@@ -184,6 +200,12 @@ async function main(): Promise<void> {
     root.setAttribute("aria-busy", "false");
   };
   host.autoResize();
+  // Redraw when the frame crosses the narrow width (a phone turning, the admin changing the widget's width).
+  window.addEventListener("resize", () => {
+    if (isNarrow() !== narrow) {
+      void show();
+    }
+  });
   await show();
 }
 

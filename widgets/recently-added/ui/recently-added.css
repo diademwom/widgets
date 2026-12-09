@@ -1,11 +1,29 @@
-/* Purpose: The recently-added widget's look. Colours come from the viewer's theme, sent by Calomir as CSS custom
+/* Purpose: The recently-added widget's look: rows of posters. Colours come from the viewer's theme, sent by Calomir as CSS custom
    properties; the fallbacks match Calomir's dark mode. */
 :root { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 14px; color: var(--color-text-primary, #e5e5e5); background: transparent; }
 body { margin: 0; }
 main { display: grid; gap: 8px; padding: 4px 2px 8px; }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
-.item { display: grid; gap: 4px; align-content: start; min-width: 0; }
+/* A row per server, library or everything: posters in a line that scrolls sideways, snapping to a poster. Touch screens
+   swipe; screens with a mouse also get arrows. */
+main { gap: 14px; }
+.shelf { min-width: 0; }
+.shelf-head { display: flex; align-items: center; gap: 8px; min-height: 28px; margin-bottom: 6px; cursor: pointer; list-style: none; }
+.shelf-head::-webkit-details-marker { display: none; }
+.shelf-head::before { content: "▸"; color: var(--color-text-muted, #999); font-size: 0.8em; transition: transform 120ms ease; }
+.shelf[open] > .shelf-head::before { transform: rotate(90deg); }
+.shelf.lone > .shelf-head { cursor: default; justify-content: flex-end; }
+.shelf.lone > .shelf-head::before { content: none; }
+.shelf-title { flex: 1; min-width: 0; margin: 0; font-size: 0.95em; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arrows { display: none; gap: 4px; margin-left: auto; }
+@media (hover: hover) and (pointer: fine) { .arrows { display: flex; } }
+.arrow { width: 28px; height: 28px; padding: 0; border-radius: 6px; border: 1px solid var(--color-border-subtle, rgba(255, 255, 255, 0.15)); background: var(--color-surface-strong, #2a2550); color: var(--color-text-primary, #e5e5e5); font: inherit; font-size: 1.1em; line-height: 1; cursor: pointer; }
+.arrow:disabled { opacity: 0.35; cursor: default; }
+.shelf:not([open]) .arrows { visibility: hidden; }
+.row { display: grid; grid-auto-flow: column; grid-auto-columns: 112px; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 2px; padding-bottom: 6px; scrollbar-width: thin; }
+.row:focus-visible { outline: 2px solid var(--color-accent, #8ab4f8); outline-offset: 2px; border-radius: 4px; }
+@media (min-width: 960px) { .row { grid-auto-columns: 128px; } }
+.item { display: grid; gap: 4px; align-content: start; min-width: 0; scroll-snap-align: start; }
 .poster { width: 100%; aspect-ratio: 2 / 3; border-radius: 4px; overflow: hidden; background: var(--color-surface-strong, #2a2550); display: grid; place-items: center; }
 .poster.square { aspect-ratio: 1; }
 .poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
