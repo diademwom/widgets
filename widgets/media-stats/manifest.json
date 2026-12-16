@@ -1,12 +1,12 @@
 {
   "sdk": 1,
   "id": "media-stats",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "requires": {
     "calomir": "1.1.0-alpha.12"
   },
   "title": "Media stats",
-  "description": "What's been watched on Plex (through Tautulli): top movies, shows, people and platforms over the last days, and library sizes; and Jellyfin's library sizes. Under Data filters, each group can see everyone's names, only their own, or none (People).",
+  "description": "What's been watched on Plex (through Tautulli or Tracearr): top movies, shows, music, people and platforms over the last days, and library sizes; and Jellyfin's library sizes. Under Data filters, each group can see everyone's names, only their own, or none (People).",
   "ui": {
     "entry": "index.html",
     "minHeight": 160,
@@ -22,6 +22,18 @@
         "help": "In Tautulli: Settings → Web Interface → API key.",
         "query": "apikey"
       }
+    },
+    "tracearr": {
+      "label": "Tracearr",
+      "url": "base",
+      "secret": {
+        "type": "key",
+        "label": "API key",
+        "help": "In Tracearr: Settings → Data & API → API. A public API key (trr_pub_…).",
+        "header": "Authorization",
+        "format": "Bearer {secret}"
+      },
+      "testPath": "/api/v2/public/servers"
     },
     "jellyfin": {
       "label": "Jellyfin",
@@ -40,9 +52,10 @@
     {
       "type": "services",
       "key": "services",
-      "label": "Tautulli and Jellyfin",
+      "label": "Tautulli, Tracearr and Jellyfin",
       "kinds": [
         "tautulli",
+        "tracearr",
         "jellyfin"
       ],
       "min": 1,
@@ -185,6 +198,163 @@
           "value": "pms_image_proxy"
         },
         "img": {
+          "type": "text",
+          "maxLength": 200
+        },
+        "width": {
+          "type": "fixed",
+          "value": "150"
+        },
+        "height": {
+          "type": "fixed",
+          "value": "225"
+        },
+        "fallback": {
+          "type": "fixed",
+          "value": "poster"
+        }
+      }
+    },
+    {
+      "name": "trTopMedia",
+      "service": "tracearr",
+      "method": "GET",
+      "path": "/api/v2/public/top-media",
+      "cacheSeconds": 300,
+      "query": {
+        "media_type": {
+          "type": "enum",
+          "values": [
+            "movie",
+            "show"
+          ]
+        },
+        "days": {
+          "type": "integer",
+          "min": 1,
+          "max": 365
+        },
+        "sort": {
+          "type": "fixed",
+          "value": "plays"
+        },
+        "pageSize": {
+          "type": "fixed",
+          "value": "5"
+        }
+      },
+      "fields": [
+        "data.media_id",
+        "data.media_type",
+        "data.title",
+        "data.year",
+        "data.plays"
+      ]
+    },
+    {
+      "name": "trHistory",
+      "service": "tracearr",
+      "method": "GET",
+      "path": "/api/v2/public/history",
+      "cacheSeconds": 300,
+      "query": {
+        "since": {
+          "type": "datetime"
+        },
+        "cursor": {
+          "type": "text",
+          "maxLength": 500
+        },
+        "pageSize": {
+          "type": "fixed",
+          "value": "100"
+        }
+      },
+      "fields": [
+        "data.media_type",
+        "data.media_title",
+        "data.show_title",
+        "data.artist_name",
+        "data.media_id",
+        "data.show_media_id",
+        "data.server_id",
+        "data.thumb_path",
+        "data.started_at",
+        "data.platform",
+        "data.product",
+        "data.user.id",
+        "data.user.username",
+        "data.user.thumb_url",
+        "data.user.avatar_url",
+        "meta.nextCursor"
+      ],
+      "people": [
+        {
+          "items": "data",
+          "id": "user.id",
+          "names": [
+            "user.username"
+          ],
+          "images": [
+            "user.thumb_url",
+            "user.avatar_url"
+          ],
+          "accounts": {
+            "action": "trUsers",
+            "items": "data",
+            "id": "id",
+            "label": "username",
+            "email": "email"
+          }
+        }
+      ]
+    },
+    {
+      "name": "trUsers",
+      "service": "tracearr",
+      "method": "GET",
+      "path": "/api/v2/public/users",
+      "cacheSeconds": 300,
+      "query": {
+        "pageSize": {
+          "type": "fixed",
+          "value": "100"
+        }
+      },
+      "fields": [
+        "data.id",
+        "data.username",
+        "data.email"
+      ]
+    },
+    {
+      "name": "trLibraries",
+      "service": "tracearr",
+      "method": "GET",
+      "path": "/api/v2/public/libraries",
+      "cacheSeconds": 600,
+      "fields": [
+        "data.server_type",
+        "data.movie_count",
+        "data.show_count",
+        "data.episode_count",
+        "data.track_count"
+      ]
+    },
+    {
+      "name": "trPoster",
+      "service": "tracearr",
+      "method": "GET",
+      "path": "/api/v1/images/proxy",
+      "format": "image",
+      "fields": [],
+      "cacheSeconds": 3600,
+      "query": {
+        "server": {
+          "type": "id",
+          "maxLength": 36
+        },
+        "url": {
           "type": "text",
           "maxLength": 200
         },

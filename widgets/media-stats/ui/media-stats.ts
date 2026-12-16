@@ -1,17 +1,18 @@
 /**
- * Purpose: The media-stats widget's entry point: what's been watched (Plex, through Tautulli) and how big the
- *          libraries are (Tautulli and Jellyfin).
- * Responsibilities: For each Tautulli: the most watched movies and shows (with posters), most played music, who
- *                   watched most and what was last watched (if shown), the most used apps, and library sizes, over the
- *                   chosen days. For each Jellyfin: its library counts. Refreshes every 15 minutes while visible.
+ * Purpose: The media-stats widget's entry point: what's been watched (Plex, through Tautulli or Tracearr) and how big
+ *          the libraries are (Tautulli, Tracearr and Jellyfin).
+ * Responsibilities: For each Tautulli or Tracearr: the most watched movies and shows (with posters), most played music,
+ *                   who watched most and what was last watched (if shown), the most used apps, and library sizes, over
+ *                   the chosen days. For each Jellyfin: its library counts. Refreshes every 15 minutes while visible.
  * Public APIs: none (entry point)
- * Dependencies: @diademwom/calomir-widget-sdk, ./strings
+ * Dependencies: @diademwom/calomir-widget-sdk, ./strings, ./tracearr
  * Notes: Runs sandboxed with no network: data and posters come only through host.call(). People's names are as each
  *        group's People view under Data filters says: Calomir replaces other people's with made-up names before they
  *        reach the widget. Built with DOM methods and textContent only; nothing from a server is parsed as HTML.
  */
 import { CallFailed, connect, type WidgetHost } from "@diademwom/calomir-widget-sdk";
 import { strings, type StatsStrings } from "./strings.js";
+import { tracearrStats, type Art, type Line } from "./tracearr.js";
 
 interface StatRow {
   readonly title?: string; readonly grandparent_title?: string; readonly total_plays?: number; readonly year?: number; readonly platform?: string;
@@ -19,7 +20,8 @@ interface StatRow {
 }
 interface StatGroup { readonly stat_id?: string; readonly rows?: readonly StatRow[] }
 interface Library { readonly section_name?: string; readonly section_type?: string; readonly count?: string | number; readonly parent_count?: string | number; readonly child_count?: string | number }
-type JellyfinCounts = Partial<Record<keyof StatsStrings["counts"], number>>;
+type CountKey = keyof StatsStrings["counts"];
+type Counts = Partial<Record<CountKey, number>>;
 
 const REFRESH_MS = 15 * 60_000;
 const ROWS = 5;
@@ -48,12 +50,9 @@ function message(error: unknown): string {
   return error instanceof CallFailed || error instanceof Error ? error.message : String(error);
 }
 
-interface Line {
-  readonly label: string;
-  readonly sub?: string | null;
-  readonly count: string;
-  /** Tautulli's image path for a poster. */
-  readonly art?: string | null;
+/** A Tautulli image path, fetched through its pms_image_proxy. */
+function tautulliArt(path: string | null): Art | null {
+  return path === null ? null : { action: "poster", query: { img: path } };
 }
 
 async function main(): Promise<void> {
@@ -77,11 +76,11 @@ async function main(): Promise<void> {
   const posters = new Map<string, Promise<string | null>>();
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  const poster = (serviceId: string, path: string): Promise<string | null> => {
-    const key = `${serviceId}|${path}`;
+  const poster = (serviceId: string, art: Art): Promise<string | null> => {
+    const key = `${serviceId}|${art.action}|${JSON.stringify(art.query)}`;
     let found = posters.get(key);
     if (found === undefined) {
-      found = host.call<string>("poster", serviceId, { query: { img: path } }).then((url) => (typeof url === "string" ? url : null), () => null);
+      found = host.call<string>(art.action, serviceId, { query: art.query }).then((url) => (typeof url === "string" ? url : null), () => null);
       posters.set(key, found);
     }
     return found;
@@ -130,6 +129,25 @@ async function main(): Promise<void> {
     return box;
   };
 
+  /** Library totals as a grid of numbers (Jellyfin's counts, Tracearr's rollups). */
+  const countsBlock = (counts: Counts): HTMLElement | null => {
+    const grid = element("div", "counts");
+    for (const key of Object.keys(t.counts) as CountKey[]) {
+      const value = num(counts[key]);
+      if (value !== null && value > 0) {
+        const stat = element("div", "stat");
+        stat.append(element("span", "value", numbers.format(value)), element("span", "name", t.counts[key]));
+        grid.append(stat);
+      }
+    }
+    if (grid.childElementCount === 0) {
+      return null;
+    }
+    const box = element("section", "block");
+    box.append(element("h3", "heading", t.libraries), grid);
+    return box;
+  };
+
   const tautulli = async (service: { readonly id: string; readonly name: string }): Promise<HTMLElement[]> => {
     const [stats, libraries] = await Promise.all([
       host.call<{ response?: { data?: readonly StatGroup[] } }>("homeStats", service.id, { query: { time_range: days } }),
@@ -139,8 +157,8 @@ async function main(): Promise<void> {
     const plays = (row: StatRow): string => t.plays(num(row.total_plays) ?? 0);
     const person = (row: StatRow): string => text(row.friendly_name) ?? text(row.user) ?? "?";
     const blocks = [
-      block(t.topMovies, group("top_movies").map((row) => ({ label: text(row.title) ?? "?", sub: num(row.year) === null ? null : String(row.year), count: plays(row), art: text(row.thumb) })), service.id),
-      block(t.topShows, group("top_tv").map((row) => ({ label: text(row.grandparent_title) ?? text(row.title) ?? "?", count: plays(row), art: text(row.grandparent_thumb) ?? text(row.thumb) })), service.id),
+      block(t.topMovies, group("top_movies").map((row) => ({ label: text(row.title) ?? "?", sub: num(row.year) === null ? null : String(row.year), count: plays(row), art: tautulliArt(text(row.thumb)) })), service.id),
+      block(t.topShows, group("top_tv").map((row) => ({ label: text(row.grandparent_title) ?? text(row.title) ?? "?", count: plays(row), art: tautulliArt(text(row.grandparent_thumb) ?? text(row.thumb)) })), service.id),
       block(t.topMusic, group("top_music").map((row) => ({ label: text(row.grandparent_title) ?? text(row.title) ?? "?", count: plays(row) }))),
       showPeople ? block(t.topPeople, group("top_users").map((row) => ({ label: person(row), count: plays(row) }))) : null,
       block(t.topPlatforms, group("top_platforms").map((row) => ({ label: text(row.platform) ?? "?", count: plays(row) }))),
@@ -155,20 +173,27 @@ async function main(): Promise<void> {
     return blocks.length === 0 ? [element("p", "empty", t.nothing)] : blocks;
   };
 
-  const jellyfin = async (service: { readonly id: string }): Promise<HTMLElement[]> => {
-    const counts = await host.call<JellyfinCounts>("jellyfinCounts", service.id);
-    const grid = element("div", "counts");
-    for (const key of Object.keys(t.counts) as (keyof StatsStrings["counts"])[]) {
-      const value = num(counts[key]);
-      if (value !== null && value > 0) {
-        const stat = element("div", "stat");
-        stat.append(element("span", "value", numbers.format(value)), element("span", "name", t.counts[key]));
-        grid.append(stat);
-      }
+  const tracearr = async (service: { readonly id: string }): Promise<HTMLElement[]> => {
+    const stats = await tracearrStats(host, service.id, days, ROWS, t);
+    const blocks = [
+      block(t.topMovies, stats.movies, service.id),
+      block(t.topShows, stats.shows, service.id),
+      block(t.topMusic, stats.music),
+      showPeople ? block(t.topPeople, stats.people) : null,
+      block(t.topPlatforms, stats.platforms),
+      showPeople ? block(t.lastWatched, stats.last.map((line) => ({ label: line.label, sub: line.sub, count: line.at === null ? "" : when(line.at) }))) : null,
+      countsBlock(stats.counts),
+    ].filter((node): node is HTMLElement => node !== null);
+    if (stats.partial !== null && blocks.length > 0) {
+      blocks.push(element("p", "note", t.partial(numbers.format(stats.partial))));
     }
-    const box = element("section", "block");
-    box.append(element("h3", "heading", t.libraries), grid);
-    return [box];
+    return blocks.length === 0 ? [element("p", "empty", t.nothing)] : blocks;
+  };
+
+  const jellyfin = async (service: { readonly id: string }): Promise<HTMLElement[]> => {
+    const counts = await host.call<Counts>("jellyfinCounts", service.id);
+    const box = countsBlock(counts);
+    return box === null ? [] : [box];
   };
 
   const refresh = async (): Promise<void> => {
@@ -180,7 +205,7 @@ async function main(): Promise<void> {
         box.append(element("h2", "server-name", service.name));
       }
       try {
-        box.append(...(service.kind === "tautulli" ? await tautulli(service) : service.kind === "jellyfin" ? await jellyfin(service) : []));
+        box.append(...(service.kind === "tautulli" ? await tautulli(service) : service.kind === "tracearr" ? await tracearr(service) : service.kind === "jellyfin" ? await jellyfin(service) : []));
       } catch (error: unknown) {
         box.append(element("p", "problem", t.problem(service.name, message(error))));
       }

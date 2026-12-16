@@ -25,3 +25,4 @@ main { display: grid; gap: 14px; padding: 4px 2px 8px; }
 
 .empty { margin: 4px 2px; color: var(--color-text-secondary, #bbb); }
 .problem { margin: 0 2px; color: var(--color-danger, #e55); font-size: 0.85em; overflow-wrap: anywhere; }
+.note { margin: 0 2px; color: var(--color-text-muted, #999); font-size: 0.8em; }
