@@ -1,12 +1,12 @@
 {
   "sdk": 1,
   "id": "klipper",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "requires": {
-    "calomir": "1.1.0-alpha.15"
+    "calomir": "1.1.0-alpha.16"
   },
   "title": "3D printer",
-  "description": "Klipper printers through Moonraker: what's printing, progress, time left, layer, temperatures (hotend, bed and any other sensors, such as the chamber), the file's preview and a webcam snapshot. Groups that may change data can pause, resume and cancel a print, restart the firmware after an error and, if turned on, stop the printer at once.",
+  "description": "Klipper printers through Moonraker, updated as they change: what's printing, progress, time left, layer, temperatures (hotend, bed and any other sensors, such as the chamber), the file's preview and the webcam, live or as snapshots. Groups that may change data can pause, resume and cancel a print, restart the firmware after an error and, if turned on, stop the printer at once.",
   "ui": {
     "entry": "index.html",
     "minHeight": 140,
@@ -46,6 +46,12 @@
       "type": "boolean",
       "key": "showWebcam",
       "label": "Show a webcam snapshot",
+      "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "liveWebcam",
+      "label": "Show the webcam live (else a snapshot each refresh)",
       "default": true
     },
     {
@@ -222,6 +228,27 @@
       "fields": []
     },
     {
+      "name": "webcam",
+      "service": "moonraker",
+      "method": "GET",
+      "path": "/{camera}/",
+      "pathParams": {
+        "camera": {
+          "type": "id",
+          "maxLength": 32
+        }
+      },
+      "query": {
+        "action": {
+          "type": "fixed",
+          "value": "stream"
+        }
+      },
+      "format": "media",
+      "maxFps": 30,
+      "fields": []
+    },
+    {
       "name": "pause",
       "service": "moonraker",
       "access": "write",
@@ -270,6 +297,61 @@
       "fields": [
         "result"
       ]
+    }
+  ],
+  "streams": [
+    {
+      "name": "printer",
+      "service": "moonraker",
+      "protocol": "websocket",
+      "path": "/websocket",
+      "send": [
+        {
+          "jsonrpc": "2.0",
+          "method": "printer.objects.subscribe",
+          "params": {
+            "objects": {
+              "webhooks": [
+                "state"
+              ],
+              "print_stats": [
+                "state",
+                "filename",
+                "info"
+              ],
+              "virtual_sdcard": [
+                "progress"
+              ],
+              "display_status": [
+                "progress"
+              ],
+              "extruder": [
+                "temperature",
+                "target"
+              ],
+              "heater_bed": [
+                "temperature",
+                "target"
+              ]
+            }
+          },
+          "id": 1
+        }
+      ],
+      "changes": {
+        "field": "method",
+        "values": [
+          "notify_status_update",
+          "notify_klippy_ready",
+          "notify_klippy_shutdown",
+          "notify_klippy_disconnected"
+        ]
+      },
+      "refresh": [
+        "status",
+        "sensors"
+      ],
+      "minSeconds": 1
     }
   ]
 }

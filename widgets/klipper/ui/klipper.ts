@@ -1,18 +1,19 @@
 /**
  * Purpose: The Klipper widget's entry point: what each configured printer (Klipper, through Moonraker) is doing.
- * Responsibilities: Every few seconds while the page is visible, for each printer: its state (or why Klipper isn't
- *                   ready), the print's file, preview, progress, layer, time elapsed and left (the slicer's estimate when
- *                   the file has one, else from progress) and when it'll be done, hotend and bed temperatures and
- *                   (optionally) every other temperature sensor Klipper reports, and
- *                   (optionally) a snapshot from its first webcam. Viewers who may change data get pause, resume and
- *                   cancel, a firmware restart after an error and, when the admin turns it on, an emergency stop; the
- *                   cancel and the emergency stop ask once more before they're sent.
+ * Responsibilities: For each printer, redrawn when Moonraker says something changed (a live stream) and every few
+ *                   seconds besides, while the page is visible: its state (or why Klipper isn't ready), the print's
+ *                   file, preview, progress, layer, time elapsed and left (the slicer's estimate when the file has one,
+ *                   else from progress) and when it'll be done, hotend and bed temperatures and (optionally) every
+ *                   other temperature sensor Klipper reports, and (optionally) its first webcam, live or as snapshots.
+ *                   Viewers who may change data get pause, resume and cancel, a firmware restart after an error and,
+ *                   when the admin turns it on, an emergency stop; the cancel and the emergency stop ask once more
+ *                   before they're sent.
  * Public APIs: none (entry point)
  * Dependencies: @diademwom/calomir-widget-sdk, ./strings
- * Notes: Runs sandboxed with no network: data and images come only through host.call(). Previews are read from
- *        the gcodes folder by relative path (Calomir checks and encodes it); a webcam is shown when its snapshot is a
- *        "/<name>/?action=snapshot" address on the printer's own web server. Built with DOM methods and
- *        textContent only; nothing from a server is parsed as HTML.
+ * Notes: Runs sandboxed with no network: data and images come only through Calomir. Previews are read from the
+ *        gcodes folder by relative path (Calomir checks and encodes it). A webcam is shown when its snapshot is a
+ *        "/<name>/?action=snapshot" address on the printer's own web server; live, Calomir relays its
+ *        "/<name>/?action=stream". Built with DOM methods and textContent only; nothing from a server is parsed as HTML.
  */
 import { CallFailed, connect, type WidgetHost } from "@diademwom/calomir-widget-sdk";
 import { strings, type KlipperStrings, type PrinterState } from "./strings.js";
@@ -55,6 +56,9 @@ const PRINT_STATES: readonly PrinterState[] = ["printing", "paused", "complete",
 const SHOWS_JOB: readonly PrinterState[] = ["printing", "paused", "complete", "cancelled", "error"];
 /** A snapshot on the printer's own web server, as Mainsail and Fluidd set up crowsnest: "/webcam/?action=snapshot". */
 const SNAPSHOT = /^\/([A-Za-z0-9_-]{1,32})\/\?action=snapshot$/;
+/** How often a live webcam's address is renewed (Calomir's last at most 15 minutes), and how soon after it stops. */
+const LIVE_RENEW_MS = 10 * 60_000;
+const LIVE_RETRY_MS = 5000;
 /** How long a cancel or emergency stop waits for its second click. */
 const ARM_MS = 5000;
 const WEBCAMS_MS = 60_000;
@@ -140,6 +144,7 @@ async function main(): Promise<void> {
     return;
   }
   const showWebcam = host.init.settings["showWebcam"] !== false;
+  const liveWebcam = host.init.settings["liveWebcam"] !== false;
   const showStop = host.init.settings["showEmergencyStop"] === true;
   const showSensors = host.init.settings["showSensors"] !== false;
   const refreshMs = Math.max(5, Math.min(300, Number(host.init.settings["refreshSeconds"] ?? 10) || 10)) * 1000;
@@ -149,6 +154,10 @@ async function main(): Promise<void> {
   const thumbnails = new Map<string, Promise<string | null>>();
   const cameras = new Map<string, { readonly at: number; readonly camera: Promise<Camera | null> }>();
   const snapshots = new Map<string, string>();
+  /** Each printer's live webcam, kept across refreshes so its stream doesn't restart; dropped while the page is hidden. */
+  const liveCameras = new Map<string, { readonly camera: string; readonly figure: HTMLElement; readonly image: HTMLImageElement; renew: ReturnType<typeof setTimeout> | undefined }>();
+  /** Printers whose live webcam couldn't be had: they show snapshots instead. */
+  const snapshotsOnly = new Set<string>();
   let timer: ReturnType<typeof setTimeout> | undefined;
   /** While a second click is awaited, refreshes wait so the button isn't redrawn under the pointer. */
   let holdUntil = 0;
@@ -192,6 +201,62 @@ async function main(): Promise<void> {
     const found = host.call<Webcams>("webcams", serviceId).then(cameraOf, () => null);
     cameras.set(serviceId, { at: Date.now(), camera: found });
     return found;
+  };
+
+  const cameraFigure = (found: Camera, image: HTMLImageElement): HTMLElement => {
+    const figure = element("figure", "camera");
+    image.alt = t.webcam(found.name);
+    if (found.transform !== "") {
+      image.style.transform = found.transform;
+    }
+    figure.append(image);
+    if (many || found.name !== "") {
+      figure.append(element("figcaption", undefined, t.webcam(found.name)));
+    }
+    return figure;
+  };
+
+  /**
+   * The printer's webcam, live: Calomir relays its stream to an address that works for a while, so a new one is asked
+   * for every 10 minutes and a few seconds after the stream stops. If none can be had, the printer shows snapshots.
+   */
+  const liveCamera = async (serviceId: string): Promise<HTMLElement | null> => {
+    const found = await camera(serviceId);
+    if (found === null) {
+      return null;
+    }
+    const known = liveCameras.get(serviceId);
+    if (known?.camera === found.id) {
+      return known.figure;
+    }
+    if (known !== undefined) {
+      clearTimeout(known.renew);
+      known.image.removeAttribute("src");
+    }
+    const image = element("img");
+    const entry: { readonly camera: string; readonly figure: HTMLElement; readonly image: HTMLImageElement; renew: ReturnType<typeof setTimeout> | undefined } = { camera: found.id, figure: cameraFigure(found, image), image, renew: undefined };
+    const start = async (): Promise<void> => {
+      clearTimeout(entry.renew);
+      const url = await host.call<string>("webcam", serviceId, { path: { camera: found.id } }).then((answer) => (typeof answer === "string" ? answer : null), () => null);
+      if (liveCameras.get(serviceId) !== entry) {
+        return;
+      }
+      if (url === null) {
+        liveCameras.delete(serviceId);
+        snapshotsOnly.add(serviceId);
+        void refresh();
+        return;
+      }
+      image.src = url;
+      entry.renew = setTimeout(() => void start(), LIVE_RENEW_MS);
+    };
+    image.addEventListener("error", () => {
+      clearTimeout(entry.renew);
+      entry.renew = setTimeout(() => void start(), LIVE_RETRY_MS);
+    });
+    liveCameras.set(serviceId, entry);
+    void start();
+    return entry.figure;
   };
 
   /** The latest snapshot, or the one before when this one failed (so a slow camera doesn't blink). */
@@ -251,9 +316,19 @@ async function main(): Promise<void> {
     if (many) {
       box.append(element("h2", "name", service.name));
     }
-    const [answer, shot] = await Promise.all([
+    const webcam = !showWebcam ? Promise.resolve(null)
+      : liveWebcam && !snapshotsOnly.has(service.id) ? liveCamera(service.id)
+        : snapshot(service.id).then((shot) => {
+          if (shot === null) {
+            return null;
+          }
+          const image = element("img");
+          image.src = shot.url;
+          return cameraFigure(shot.camera, image);
+        });
+    const [answer, figure] = await Promise.all([
       host.call<Status>("status", service.id).then((status) => ({ status }), (error: unknown) => ({ error })),
-      showWebcam ? snapshot(service.id) : Promise.resolve(null),
+      webcam,
     ]);
     const status = "status" in answer ? answer.status : null;
     const state: PrinterState = status === null ? "offline" : stateOf(status);
@@ -272,18 +347,7 @@ async function main(): Promise<void> {
       box.append(element("p", "message", note));
     }
 
-    if (shot !== null) {
-      const figure = element("figure", "camera");
-      const image = element("img");
-      image.src = shot.url;
-      image.alt = t.webcam(shot.camera.name);
-      if (shot.camera.transform !== "") {
-        image.style.transform = shot.camera.transform;
-      }
-      figure.append(image);
-      if (many || shot.camera.name !== "") {
-        figure.append(element("figcaption", undefined, t.webcam(shot.camera.name)));
-      }
+    if (figure !== null) {
       box.append(figure);
     }
 
@@ -386,7 +450,25 @@ async function main(): Promise<void> {
     return box;
   };
 
+  /** Redraws once at a time: a change arriving while one runs asks for another after it. */
+  let running: Promise<void> | undefined;
+  let again = false;
   const refresh = async (): Promise<void> => {
+    if (running !== undefined) {
+      again = true;
+      return running;
+    }
+    running = draw().finally(() => {
+      running = undefined;
+      if (again) {
+        again = false;
+        void refresh();
+      }
+    });
+    return running;
+  };
+
+  const draw = async (): Promise<void> => {
     clearTimeout(timer);
     if (Date.now() < holdUntil) {
       timer = setTimeout(() => void refresh(), holdUntil - Date.now() + 50);
@@ -409,9 +491,16 @@ async function main(): Promise<void> {
       void refresh();
     } else {
       clearTimeout(timer);
+      // No stream while nobody can see it; a new one starts when the page shows again.
+      liveCameras.forEach((live) => { clearTimeout(live.renew); live.image.removeAttribute("src"); });
+      liveCameras.clear();
     }
   });
   await refresh();
+  // Moonraker says when the printer's state changes: redraw then, rather than only every few seconds.
+  for (const service of host.init.services) {
+    void host.live("printer", service.id, () => { if (document.visibilityState === "visible") { void refresh(); } }).catch(() => undefined);
+  }
 }
 
 void main();
