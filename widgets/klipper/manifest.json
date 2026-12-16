@@ -1,0 +1,275 @@
+{
+  "sdk": 1,
+  "id": "klipper",
+  "version": "1.0.0",
+  "requires": {
+    "calomir": "1.1.0-alpha.15"
+  },
+  "title": "3D printer",
+  "description": "Klipper printers through Moonraker: what's printing, progress, time left, layer, temperatures (hotend, bed and any other sensors, such as the chamber), the file's preview and a webcam snapshot. Groups that may change data can pause, resume and cancel a print, restart the firmware after an error and, if turned on, stop the printer at once.",
+  "ui": {
+    "entry": "index.html",
+    "minHeight": 140,
+    "maxHeight": 900
+  },
+  "services": {
+    "moonraker": {
+      "label": "Moonraker",
+      "url": "base",
+      "secret": {
+        "type": "key",
+        "label": "Moonraker API key",
+        "help": "Open http://<printer>/access/api_key from a computer Moonraker trusts, or see Fluidd's Settings → Authentication. Use the printer's web address (not :7125) to show its webcam.",
+        "header": "X-Api-Key"
+      },
+      "testPath": "/server/info"
+    }
+  },
+  "settings": [
+    {
+      "type": "services",
+      "key": "services",
+      "label": "Printers",
+      "kinds": [
+        "moonraker"
+      ],
+      "min": 1,
+      "max": 6
+    },
+    {
+      "type": "boolean",
+      "key": "showSensors",
+      "label": "Show other temperature sensors (chamber, boards)",
+      "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "showWebcam",
+      "label": "Show a webcam snapshot",
+      "default": true
+    },
+    {
+      "type": "boolean",
+      "key": "showEmergencyStop",
+      "label": "Offer an emergency stop (to groups that may change data)",
+      "default": false
+    },
+    {
+      "type": "number",
+      "key": "refreshSeconds",
+      "label": "Refresh every (seconds)",
+      "min": 5,
+      "max": 300,
+      "default": 10
+    }
+  ],
+  "actions": [
+    {
+      "name": "status",
+      "service": "moonraker",
+      "method": "GET",
+      "path": "/printer/objects/query",
+      "cacheSeconds": 2,
+      "query": {
+        "webhooks": {
+          "type": "fixed",
+          "value": "state,state_message"
+        },
+        "print_stats": {
+          "type": "fixed",
+          "value": "filename,state,print_duration,total_duration,filament_used,message,info"
+        },
+        "virtual_sdcard": {
+          "type": "fixed",
+          "value": "progress,is_active"
+        },
+        "display_status": {
+          "type": "fixed",
+          "value": "progress,message"
+        },
+        "extruder": {
+          "type": "fixed",
+          "value": "temperature,target"
+        },
+        "heater_bed": {
+          "type": "fixed",
+          "value": "temperature,target"
+        },
+        "heaters": {
+          "type": "fixed",
+          "value": "available_sensors"
+        }
+      },
+      "fields": [
+        "result.status.webhooks.state",
+        "result.status.webhooks.state_message",
+        "result.status.print_stats.filename",
+        "result.status.print_stats.state",
+        "result.status.print_stats.print_duration",
+        "result.status.print_stats.total_duration",
+        "result.status.print_stats.filament_used",
+        "result.status.print_stats.message",
+        "result.status.print_stats.info.current_layer",
+        "result.status.print_stats.info.total_layer",
+        "result.status.virtual_sdcard.progress",
+        "result.status.virtual_sdcard.is_active",
+        "result.status.display_status.progress",
+        "result.status.display_status.message",
+        "result.status.extruder.temperature",
+        "result.status.extruder.target",
+        "result.status.heater_bed.temperature",
+        "result.status.heater_bed.target",
+        "result.status.heaters.available_sensors"
+      ]
+    },
+    {
+      "name": "sensors",
+      "service": "moonraker",
+      "method": "GET",
+      "path": "/printer/objects/query",
+      "cacheSeconds": 2,
+      "fields": [
+        "result.status.*.temperature",
+        "result.status.*.target"
+      ],
+      "query": {
+        "objects": {
+          "type": "keys",
+          "each": "temperature,target",
+          "maxLength": 200,
+          "max": 50
+        }
+      }
+    },
+    {
+      "name": "metadata",
+      "service": "moonraker",
+      "method": "GET",
+      "path": "/server/files/metadata",
+      "cacheSeconds": 300,
+      "query": {
+        "filename": {
+          "type": "text",
+          "maxLength": 500
+        }
+      },
+      "fields": [
+        "result.estimated_time",
+        "result.layer_count",
+        "result.filament_total",
+        "result.thumbnails.width",
+        "result.thumbnails.height",
+        "result.thumbnails.relative_path"
+      ]
+    },
+    {
+      "name": "thumbnail",
+      "service": "moonraker",
+      "method": "GET",
+      "path": "/server/files/gcodes/{file}",
+      "pathParams": {
+        "file": {
+          "type": "path",
+          "maxLength": 1000
+        }
+      },
+      "format": "image",
+      "accept": [
+        "png",
+        "jpeg"
+      ],
+      "cacheSeconds": 3600,
+      "fields": []
+    },
+    {
+      "name": "webcams",
+      "service": "moonraker",
+      "method": "GET",
+      "path": "/server/webcams/list",
+      "cacheSeconds": 60,
+      "fields": [
+        "result.webcams.name",
+        "result.webcams.enabled",
+        "result.webcams.snapshot_url",
+        "result.webcams.flip_horizontal",
+        "result.webcams.flip_vertical",
+        "result.webcams.rotation"
+      ]
+    },
+    {
+      "name": "snapshot",
+      "service": "moonraker",
+      "method": "GET",
+      "path": "/{camera}/",
+      "pathParams": {
+        "camera": {
+          "type": "id",
+          "maxLength": 32
+        }
+      },
+      "query": {
+        "action": {
+          "type": "fixed",
+          "value": "snapshot"
+        }
+      },
+      "format": "image",
+      "accept": [
+        "jpeg",
+        "png"
+      ],
+      "cacheSeconds": 5,
+      "fields": []
+    },
+    {
+      "name": "pause",
+      "service": "moonraker",
+      "access": "write",
+      "method": "POST",
+      "path": "/printer/print/pause",
+      "fields": [
+        "result"
+      ]
+    },
+    {
+      "name": "resume",
+      "service": "moonraker",
+      "access": "write",
+      "method": "POST",
+      "path": "/printer/print/resume",
+      "fields": [
+        "result"
+      ]
+    },
+    {
+      "name": "cancel",
+      "service": "moonraker",
+      "access": "write",
+      "method": "POST",
+      "path": "/printer/print/cancel",
+      "fields": [
+        "result"
+      ]
+    },
+    {
+      "name": "firmwareRestart",
+      "service": "moonraker",
+      "access": "write",
+      "method": "POST",
+      "path": "/printer/firmware_restart",
+      "fields": [
+        "result"
+      ]
+    },
+    {
+      "name": "emergencyStop",
+      "service": "moonraker",
+      "access": "write",
+      "method": "POST",
+      "path": "/printer/emergency_stop",
+      "fields": [
+        "result"
+      ]
+    }
+  ]
+}

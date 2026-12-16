@@ -1,9 +1,9 @@
 {
   "sdk": 1,
   "id": "now-playing",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "requires": {
-    "calomir": "1.1.0-alpha.10"
+    "calomir": "1.1.0-alpha.15"
   },
   "title": "Now playing",
   "description": "What's playing right now on Jellyfin and Plex: the title, progress, and whether it's paused, optionally with who is watching and on which device. Under Data filters, each group can see everyone's names, only their own, or none (People), and Plex sessions can be filtered per group by library, with each item's poster.",
@@ -246,7 +246,6 @@
   ],
   "ui": {
     "entry": "index.html",
-    "minHeight": 80,
-    "wide": false
+    "minHeight": 80
   }
 }

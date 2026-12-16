@@ -1,16 +1,15 @@
 {
   "sdk": 1,
   "id": "media-stats",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "requires": {
-    "calomir": "1.1.0-alpha.12"
+    "calomir": "1.1.0-alpha.15"
   },
   "title": "Media stats",
   "description": "What's been watched on Plex (through Tautulli or Tracearr): top movies, shows, music, people and platforms over the last days, and library sizes; and Jellyfin's library sizes. Under Data filters, each group can see everyone's names, only their own, or none (People).",
   "ui": {
     "entry": "index.html",
-    "minHeight": 160,
-    "wide": false
+    "minHeight": 160
   },
   "services": {
     "tautulli": {

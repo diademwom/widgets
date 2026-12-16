@@ -1,16 +1,15 @@
 {
   "sdk": 1,
   "id": "pihole",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "requires": {
-    "calomir": "1.1.0-alpha.11"
+    "calomir": "1.1.0-alpha.15"
   },
   "title": "Pi-hole",
   "description": "Pi-hole 6: queries today, how many were blocked, the blocklist's size, active clients and the most blocked domains. Groups that may change data can pause blocking for a while and turn it back on.",
   "ui": {
     "entry": "index.html",
-    "minHeight": 120,
-    "wide": false
+    "minHeight": 120
   },
   "services": {
     "pihole": {

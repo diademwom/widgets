@@ -1,16 +1,15 @@
 {
   "sdk": 1,
   "id": "seerr-requests",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "requires": {
-    "calomir": "1.1.0-alpha.13"
+    "calomir": "1.1.0-alpha.15"
   },
   "title": "Seerr requests",
   "description": "Requests in Seerr (Overseerr, Jellyseerr), with their status. Each person signs in with their own Seerr account (Seerr, Jellyfin or Plex: pick the kind your Seerr uses), so they see what Seerr shows them: admins every request, with Approve and Decline; everyone else their own. Posters show when image caching is on in Seerr (Settings → General).",
   "ui": {
     "entry": "index.html",
-    "minHeight": 140,
-    "wide": false
+    "minHeight": 140
   },
   "services": {
     "seerr": {
@@ -245,7 +244,7 @@
       "path": "/imageproxy/tmdb/t/p/w185/{file}",
       "pathParams": {
         "file": {
-          "type": "file",
+          "type": "name",
           "maxLength": 80
         }
       },
@@ -388,7 +387,7 @@
       "path": "/imageproxy/tmdb/t/p/w185/{file}",
       "pathParams": {
         "file": {
-          "type": "file",
+          "type": "name",
           "maxLength": 80
         }
       },
@@ -531,7 +530,7 @@
       "path": "/imageproxy/tmdb/t/p/w185/{file}",
       "pathParams": {
         "file": {
-          "type": "file",
+          "type": "name",
           "maxLength": 80
         }
       },
