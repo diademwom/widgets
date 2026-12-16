@@ -1,9 +1,9 @@
 {
   "sdk": 1,
   "id": "pihole",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "requires": {
-    "calomir": "1.1.0-alpha.15"
+    "calomir": "1.1.0-alpha.17"
   },
   "title": "Pi-hole",
   "description": "Pi-hole 6: queries today, how many were blocked, the blocklist's size, active clients and the most blocked domains. Groups that may change data can pause blocking for a while and turn it back on.",

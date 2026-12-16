@@ -1,9 +1,9 @@
 {
   "sdk": 1,
   "id": "klipper",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "requires": {
-    "calomir": "1.1.0-alpha.16"
+    "calomir": "1.1.0-alpha.17"
   },
   "title": "3D printer",
   "description": "Klipper printers through Moonraker, updated as they change: what's printing, progress, time left, layer, temperatures (hotend, bed and any other sensors, such as the chamber), the file's preview and the webcam, live or as snapshots. Groups that may change data can pause, resume and cancel a print, restart the firmware after an error and, if turned on, stop the printer at once.",

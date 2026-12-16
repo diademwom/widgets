@@ -1,9 +1,9 @@
 {
   "sdk": 1,
   "id": "recently-added",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "requires": {
-    "calomir": "1.1.0-alpha.14"
+    "calomir": "1.1.0-alpha.17"
   },
   "title": "Recently added",
   "description": "What's new on Jellyfin, Plex and Grimmory, with posters and covers: movies, episodes, seasons, albums and books, newest first, in a row per server (or per library, or one row for everything) that scrolls sideways. Plex and Grimmory items can be filtered per group by library under Data filters.",
@@ -129,7 +129,9 @@
         "MediaContainer.Metadata.parentThumb",
         "MediaContainer.Metadata.grandparentThumb",
         "MediaContainer.Metadata.librarySectionID",
-        "MediaContainer.Metadata.librarySectionTitle"
+        "MediaContainer.Metadata.librarySectionTitle",
+        "MediaContainer.Metadata.parentRatingKey",
+        "MediaContainer.Metadata.grandparentRatingKey"
       ],
       "filters": [
         {
@@ -175,7 +177,16 @@
       },
       "fields": [],
       "format": "image",
-      "cacheSeconds": 3600
+      "cacheSeconds": 3600,
+      "scope": {
+        "action": "plexRecent",
+        "id": [
+          "MediaContainer.Metadata.ratingKey",
+          "MediaContainer.Metadata.parentRatingKey",
+          "MediaContainer.Metadata.grandparentRatingKey"
+        ],
+        "value": "item"
+      }
     },
     {
       "name": "jellyfinRecent",
@@ -336,7 +347,11 @@
       },
       "fields": [],
       "format": "image",
-      "cacheSeconds": 3600
+      "cacheSeconds": 3600,
+      "scope": {
+        "action": "grimmoryRecent",
+        "id": "content.id"
+      }
     }
   ]
 }

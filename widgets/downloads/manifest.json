@@ -1,9 +1,9 @@
 {
   "sdk": 1,
   "id": "downloads",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "requires": {
-    "calomir": "1.1.0-alpha.14"
+    "calomir": "1.1.0-alpha.17"
   },
   "title": "Downloads",
   "description": "Downloads in qBittorrent, Transmission, Deluge, SABnzbd and NZBGet: progress, speed and time left, with pause and resume for groups that may change data. Under Data filters, each group can be limited to some categories (labels).",

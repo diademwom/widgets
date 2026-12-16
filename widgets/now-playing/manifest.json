@@ -1,9 +1,9 @@
 {
   "sdk": 1,
   "id": "now-playing",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "requires": {
-    "calomir": "1.1.0-alpha.15"
+    "calomir": "1.1.0-alpha.17"
   },
   "title": "Now playing",
   "description": "What's playing right now on Jellyfin and Plex: the title, progress, and whether it's paused, optionally with who is watching and on which device. Under Data filters, each group can see everyone's names, only their own, or none (People), and Plex sessions can be filtered per group by library, with each item's poster.",
@@ -150,7 +150,10 @@
         "MediaContainer.Metadata.librarySectionID",
         "MediaContainer.Metadata.thumb",
         "MediaContainer.Metadata.parentThumb",
-        "MediaContainer.Metadata.grandparentThumb"
+        "MediaContainer.Metadata.grandparentThumb",
+        "MediaContainer.Metadata.ratingKey",
+        "MediaContainer.Metadata.parentRatingKey",
+        "MediaContainer.Metadata.grandparentRatingKey"
       ],
       "cacheSeconds": 5,
       "filters": [
@@ -223,7 +226,15 @@
       },
       "format": "image",
       "fields": [],
-      "cacheSeconds": 3600
+      "cacheSeconds": 3600,
+      "scope": {
+        "action": "jellyfinSessions",
+        "id": [
+          "NowPlayingItem.Id",
+          "NowPlayingItem.SeriesId",
+          "NowPlayingItem.AlbumId"
+        ]
+      }
     },
     {
       "name": "plexArt",
@@ -241,7 +252,16 @@
       },
       "format": "image",
       "fields": [],
-      "cacheSeconds": 3600
+      "cacheSeconds": 3600,
+      "scope": {
+        "action": "plexSessions",
+        "id": [
+          "MediaContainer.Metadata.ratingKey",
+          "MediaContainer.Metadata.parentRatingKey",
+          "MediaContainer.Metadata.grandparentRatingKey"
+        ],
+        "value": "item"
+      }
     }
   ],
   "ui": {
