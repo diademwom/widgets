@@ -1,12 +1,12 @@
 {
   "sdk": 1,
   "id": "seerr-requests",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "requires": {
-    "calomir": "1.1.0-alpha.17"
+    "calomir": "1.1.0-alpha.22"
   },
   "title": "Seerr requests",
-  "description": "Requests in Seerr (Overseerr, Jellyseerr), with their status. Each person signs in with their own Seerr account (Seerr, Jellyfin or Plex: pick the kind your Seerr uses), so they see what Seerr shows them: admins every request, with Approve and Decline; everyone else their own. Posters show when image caching is on in Seerr (Settings → General).",
+  "description": "Requests in Seerr (Overseerr, Jellyseerr), with their status. Each person signs in with their own Seerr account (Seerr, Jellyfin or Plex: pick the kind your Seerr uses), so they see what Seerr shows them: admins every request, with Approve and Decline; everyone else their own. Posters come from Seerr; add \"TMDB images\" as a service too, and they come from TMDB whenever Seerr can't give them (its image cache off, or its address behind a sign-in).",
   "ui": {
     "entry": "index.html",
     "minHeight": 140
@@ -95,6 +95,19 @@
           }
         }
       }
+    },
+    "tmdb": {
+      "label": "TMDB images (posters)",
+      "service": "tmdb-images",
+      "url": "base",
+      "testPath": "/t/p/w92/qJ2tW6WMUDux911r6m7haRef0WH.jpg",
+      "testFormat": "image",
+      "secret": {
+        "type": "template",
+        "label": "TMDB image server",
+        "help": "Enter https://image.tmdb.org, TMDB's public image server; no key is needed. Posters come from here when Seerr can't give them (its image cache off, or its address behind a sign-in).",
+        "fields": []
+      }
     }
   },
   "settings": [
@@ -105,10 +118,11 @@
       "kinds": [
         "seerr",
         "seerrJellyfin",
-        "seerrPlex"
+        "seerrPlex",
+        "tmdb"
       ],
       "min": 1,
-      "max": 3
+      "max": 4
     },
     {
       "type": "enum",
@@ -528,6 +542,21 @@
       "service": "seerrPlex",
       "method": "GET",
       "path": "/imageproxy/tmdb/t/p/w185/{file}",
+      "pathParams": {
+        "file": {
+          "type": "name",
+          "maxLength": 80
+        }
+      },
+      "fields": [],
+      "format": "image",
+      "cacheSeconds": 3600
+    },
+    {
+      "name": "tmdbPoster",
+      "service": "tmdb",
+      "method": "GET",
+      "path": "/t/p/w185/{file}",
       "pathParams": {
         "file": {
           "type": "name",

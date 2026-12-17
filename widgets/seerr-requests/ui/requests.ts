@@ -1,6 +1,6 @@
 /**
  * Purpose: Loads requests from each configured Seerr, as the signed-in viewer, with their titles and posters.
- * Public APIs: SeerrRequest, RequestState, ServiceRequests, loadRequests, decide, posterOf
+ * Public APIs: SeerrRequest, RequestState, ServiceRequests, loadRequests, decide, posterOf, tmdbService, seerrServices
  * Dependencies: @diademwom/calomir-widget-sdk
  * Notes: Each person signs in to Seerr themselves, so Seerr decides what they see: every request for those who may
  *        manage requests, else their own. A request names its media by TMDB id; titles come from Seerr's movie and TV
@@ -81,8 +81,37 @@ function posterFile(path: unknown): string | null {
   return /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/.test(file) && file.length <= 80 ? file : null;
 }
 
-export function posterOf(host: WidgetHost, serviceId: string, suffix: string, file: string): Promise<string | null> {
-  return host.call<string>(`poster${suffix}`, serviceId, { path: { file } }).then((url) => (typeof url === "string" ? url : null), () => null);
+/** TMDB's image server, the posters' fallback, when the admin added it. */
+export function tmdbService(host: WidgetHost): string | undefined {
+  return host.init.services.find((service) => service.kind === "tmdb")?.id;
+}
+
+/** The Seerr services (everything but TMDB's image server). */
+export function seerrServices(host: WidgetHost): WidgetHost["init"]["services"] {
+  return host.init.services.filter((service) => service.kind !== "tmdb");
+}
+
+/** Seerr services whose posters failed: the rest of theirs go straight to TMDB. */
+const seerrPostersFail = new Set<string>();
+
+function image(call: Promise<unknown>): Promise<string | null> {
+  return call.then((url) => (typeof url === "string" ? url : null), () => null);
+}
+
+/**
+ * A poster: from Seerr's image cache, or, when that fails (its cache off, or its address behind a sign-in) and the
+ * admin added TMDB's image server, from there. A Seerr whose posters failed once isn't asked again.
+ */
+export async function posterOf(host: WidgetHost, serviceId: string, suffix: string, file: string): Promise<string | null> {
+  const tmdb = tmdbService(host);
+  if (!seerrPostersFail.has(serviceId) || tmdb === undefined) {
+    const fromSeerr = await image(host.call<string>(`poster${suffix}`, serviceId, { path: { file } }));
+    if (fromSeerr !== null || tmdb === undefined) {
+      return fromSeerr;
+    }
+    seerrPostersFail.add(serviceId);
+  }
+  return image(host.call<string>("tmdbPoster", tmdb, { path: { file } }));
 }
 
 /** Titles and posters, once per item per page load. */
@@ -134,7 +163,7 @@ async function loadOne(host: WidgetHost, service: { readonly id: string; readonl
 }
 
 export async function loadRequests(host: WidgetHost, filter: string, take: number): Promise<ServiceRequests[]> {
-  return Promise.all(host.init.services.map(async (service) => (service.signIn === "needed"
+  return Promise.all(seerrServices(host).map(async (service) => (service.signIn === "needed"
     ? { serviceId: service.id, server: service.name, suffix: SUFFIX[service.kind] ?? "", requests: [], canManage: false, signInNeeded: true }
     : loadOne(host, service, filter, take))));
 }

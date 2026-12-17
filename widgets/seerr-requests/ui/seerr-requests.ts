@@ -6,11 +6,12 @@
  *                   requests waiting for approval. Viewers not signed in to Seerr are told to sign in.
  * Public APIs: none (entry point)
  * Dependencies: @diademwom/calomir-widget-sdk, ./requests, ./strings
- * Notes: Runs sandboxed with no network: data and posters come only through host.call(). Built with DOM methods and
+ * Notes: Runs sandboxed with no network: data and posters come only through host.call(). Posters come from Seerr's
+ *        image cache, or from TMDB's image server when that fails and the admin added it. Built with DOM methods and
  *        textContent only; nothing from a server is parsed as HTML.
  */
 import { connect, type WidgetHost } from "@diademwom/calomir-widget-sdk";
-import { decide, loadRequests, posterOf, type SeerrRequest } from "./requests.js";
+import { decide, loadRequests, posterOf, seerrServices, type SeerrRequest } from "./requests.js";
 import { strings, type SeerrStrings } from "./strings.js";
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, content?: string): HTMLElementTagNameMap[K] {
@@ -33,7 +34,7 @@ async function main(): Promise<void> {
   if (root === null) {
     return;
   }
-  if (host.init.services.length === 0) {
+  if (seerrServices(host).length === 0) {
     root.replaceChildren(element("p", "empty", t.noServices));
     root.setAttribute("aria-busy", "false");
     return;
@@ -41,7 +42,7 @@ async function main(): Promise<void> {
   const filter = String(host.init.settings["filter"] ?? "all");
   const take = Math.max(3, Math.min(50, Number(host.init.settings["count"] ?? 15)));
   const refreshMs = Math.max(30, Math.min(900, Number(host.init.settings["refreshSeconds"] ?? 60))) * 1000;
-  const many = host.init.services.length > 1;
+  const many = seerrServices(host).length > 1;
   const posters = new Map<string, Promise<string | null>>();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let failure: string | undefined;
